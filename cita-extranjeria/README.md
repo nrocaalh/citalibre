@@ -1,4 +1,6 @@
-# Cita local · Extranjería
+# CitaLibre · Asistente local de Extranjería
+
+[← Volver a CitaLibre](../README.md) · [Probar el MCP público con Muse](../README.md#probar-el-conector-en-muse)
 
 Abre la sede oficial a una hora de tu elección y prepara el trámite en el navegador. Incluye un CLI, un servidor MCP local y una extensión opcional para Chrome o Brave. Se ejecuta con Node.js 22 o superior, sin instalar paquetes de producción.
 

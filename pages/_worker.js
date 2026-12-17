@@ -141,6 +141,8 @@ async function rpc(p, now) {
   }
   return json({ jsonrpc: '2.0', id, result })
 }
+const assets = new Set(['/', '/index.html', '/style.css', '/app.js', '/manresa.svg', '/icon.svg'])
+
 export default {
   async fetch(request, env) {
     const u = new URL(request.url),
@@ -186,7 +188,7 @@ export default {
       }
       return rpc(obj, now)
     }
-    if ((path === '/' || path === '/index.html') && ['GET', 'HEAD'].includes(request.method))
+    if (assets.has(path) && ['GET', 'HEAD'].includes(request.method))
       return env.ASSETS.fetch(request)
     return json({ error: 'Ruta no encontrada' }, 404)
   },

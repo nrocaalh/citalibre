@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 230" fill="none">
+  <title>El Pont Vell y la Seu de Manresa al atardecer</title>
+  <defs>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#ffb466"/><stop offset="1" stop-color="#ffe4a8"/>
+    </linearGradient>
+    <g id="tree"><path d="M-1 0v-22h2V0" fill="#27574c"/><path d="M0-57c-6 10-13 48 0 48s6-38 0-48" fill="#287264"/></g>
+    <g id="house">
+      <path d="M0 0v-26l12-10 12 10V0" fill="#fff1d2"/>
+      <path d="m12-36 19 2 11 10-18-2" fill="#b55034"/>
+      <path d="M24-26l18 2V0H24" fill="#efb87f"/>
+      <path stroke="#805541" stroke-width="3" d="M8-21v5m8-5v5M8-11v5m8-5v5m15-14v5m5-5v5"/>
+    </g>
+    <g id="window" fill="#86533b"><path d="M0 0v-16l3-6 3 6V0Z"/></g>
+    <path id="bird" d="M0 0q6-1 10 5 2-7 9-9" stroke="#214f46" stroke-linecap="round" stroke-width="2"/>
+  </defs>
+  <circle cx="262" cy="99" r="73" fill="url(#sun)"/>
+  <path d="M82 85h77q-3-7-17-7c-5-17-28-14-31-3-14-1-20 1-29 10M301 58h64q-4-7-16-6-12-19-28 0-13 0-20 6" fill="#fffdf5"/>
+  <use href="#bird" x="170" y="51"/><use href="#bird" x="141" y="41"/><use href="#bird" x="202" y="28"/>
+  <path fill="#ceddc6" d="M18 162q49-26 80-31l57-27 53 24 43-20 42 13 42-19 87 27 101-22 51 59Z"/>
+  <path fill="#9dc2ac" d="M47 176q93-26 146-24 34-32 89-31t77-23l156 31 64 58Z"/>
+  <path fill="#669e87" d="M132 177q71-30 131-26t81-29l110-4 96 43-16 32Z"/>
+  <!-- La Seu -->
+  <path fill="#d28758" d="M338 123V74l20-20 70 4 17 20v40Z"/>
+  <path fill="#ac5037" d="m334 75 23-25 73 5 19 23-76-3-16-16-17 16Z"/>
+  <path fill="#ffdb9f" d="M336 119V74l21-20 20 20v45Z"/>
+  <circle cx="357" cy="79" r="7" stroke="#c57c51" stroke-width="3" fill="#745446"/>
+  <path d="M350 115V99l7-7 7 7v16" fill="#87523a"/>
+  <path stroke="#f8c587" stroke-width="5" d="M377 73v42m17-42v38m17-37v39m17-37v37"/>
+  <use href="#window" x="383" y="101"/><use href="#window" x="400" y="101"/><use href="#window" x="417" y="101"/>
+  <path fill="#f3b77b" d="M433 109V33h23v76Z"/>
+  <path fill="#c37850" d="M448 36h8v73h-8Z"/>
+  <path fill="#934c35" d="M430 36v-4h3v-6h4v5h5v-6h4v6h6v-5h4v6h3v4Zm0 20h29v4h-29Z"/>
+  <path stroke="#714b3a" stroke-width="3" d="M438 42v10m6-10v10m8-10v10"/>
+  <use href="#house" x="279" y="141"/><use href="#house" x="310" y="128"/>
+  <use href="#house" x="449" y="121"/><use href="#house" x="484" y="132"/>
+  <use href="#tree" x="324" y="132"/><use href="#tree" x="478" y="126"/>
+  <path d="M263 157q48-34 96-45 61-16 147 16l42 65H251Z" fill="#397969"/>
+  <path d="M312 174q62-51 134-36t108 57l-250 7Z" fill="#21594f"/>
+  <!-- Río y puente -->
+  <path fill="#a3d4c6" d="M33 189q131-18 246-4l206 16-98 9-44 10H156l39-8-94-6 31-5Z"/>
+  <path fill="#efba81" fill-rule="evenodd" d="m81 178 203-47 168 41v23H81Zm38 17q15-46 36 0Zm53 0q23-69 49 0Zm69 0c1-57 83-70 85 0Zm104 0q20-59 44 0Zm58 0q13-34 27 0Z"/>
+  <path stroke="#914830" stroke-width="5" stroke-linejoin="round" d="m81 178 203-47 168 41"/>
+  <path stroke="#b16741" stroke-width="4" d="M119 193q15-44 36 0m17 0q23-67 49 0m20 0c1-55 83-68 85 0m19 0q20-57 44 0m14 0q13-32 27 0"/>
+  <path stroke="#fffbe9" stroke-width="3" stroke-linecap="round" d="M227 201h36m10 0h9m29 7h66m-162 5h24m56-20h16m-149 4h35"/>
+  <use href="#tree" x="95" y="182"/><use href="#tree" x="115" y="183"/>
+  <use href="#tree" x="505" y="166"/><use href="#tree" x="530" y="174"/>
+  <path fill="#194e45" d="M0 193q11-20 35-17 20-30 50-7 33-4 53 24Zm374 10q41-17 61-17 28-42 61-25 30-26 61 8 24-2 43 23Z"/>
+  <path fill="#41816a" d="M26 195q16-14 40-7 18-21 42 0 23-3 46 8Zm419 12q14-18 39-15 33-34 60-7 29-8 43 14Z"/>
+</svg>
