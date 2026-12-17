@@ -450,3 +450,10 @@ select:disabled {
 #sources a {
   margin-top: 0;
 }
+#copy-setup {
+  margin-top: 10px;
+  text-decoration: underline;
+}
+#open-muse {
+  font-size: 15px;
+}

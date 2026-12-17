@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="pages/icon.svg" width="64" alt="">
+  <img src="pages/manresa.svg" width="380" alt="El Pont Vell y la Seu de Manresa">
 </p>
 <h1 align="center">CitaLibre</h1>
 <p align="center">
@@ -30,6 +30,8 @@ Para el NIE las fuentes indican la provincia. Si buscas Manresa, tendrás que co
 > Avísame si CitaLibre detecta citas para pedir el NIE en la provincia de Barcelona. Quiero comprobar si hay alguna en Manresa.
 
 ## Conectar Muse
+
+En la web, abre **Cómo conectar CitaLibre a Muse** y pulsa **Copiar solicitud de conexión**. Pégala en el chat. La solicitud incluye el MCP y la [descripción de la API](https://citalibre.pages.dev/openapi.json) para clientes REST. Consulta la ayuda de Meta sobre [conectores personalizados](https://www.meta.com/help/superintelligence/1687253048996149/) y [tareas programadas](https://www.meta.com/help/superintelligence/1484325780075655/).
 
 | Campo | Valor |
 | --- | --- |
@@ -76,10 +78,13 @@ curl -sS https://citalibre.pages.dev/mcp \
 | Estado | Interpretación para el agente |
 | --- | --- |
 | `aviso_reciente` | La detección tiene menos de una hora. Enviar una sola vez por `aviso.id`, con fuente, hora y sede oficial. |
+| `sin_novedades` | El resultado reciente ya se había comunicado, o es anterior al último aviso enviado. |
 | `sin_avisos_recientes` | Sin detecciones recientes en los datos disponibles. Puede haber citas en la sede. |
 | `sin_desglose` | Sin datos para esa selección. Pedir permiso para ampliar la zona. |
 | `consulta_parcial` | Falló una fuente y el resto no aporta un aviso reciente. |
 | `fuente_no_disponible` | No se pudo comprobar el ámbito solicitado. REST devuelve HTTP 503 y MCP indica `isError`. |
+
+Para evitar duplicados, envía el último `aviso.id` comunicado en el campo opcional `ultimo_aviso` de la siguiente consulta. Consérvalo por municipio y trámite, aunque una consulta posterior no tenga resultados. El identificador se valida para la misma selección tanto en MCP como en REST.
 
 Solo `aviso` puede originar una notificación. `ultima_deteccion` y `contexto_provincial` aportan información de referencia. Los resultados incluyen la fecha del índice y la hora de consulta de cada fuente. El Worker reutiliza las lecturas durante cinco minutos para CitaEx y diez para HayCita. Una actualización tardía podría llegar fuera de la ventana de una hora.
 

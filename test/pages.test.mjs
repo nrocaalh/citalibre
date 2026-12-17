@@ -224,3 +224,48 @@ test('MCP anuncia la herramienta de solo lectura y limita el origen y los métod
   )
   assert.equal(urls.length, 0)
 })
+
+test('El conector reconoce el último aviso y no repite una detección anterior', async (t) => {
+  fuentes(t)
+  const args = { municipio: 'Manresa', tramite: 'huellas' }
+  const primera = await (await get(args)).json()
+  const id = primera.aviso.id
+  for (const cursor of [id, 'manresa-huellas-' + (actual - 1000)]) {
+    const { result } = await (
+      await rpc('tools/call', {
+        name: 'consultar_avisos',
+        arguments: { ...args, ultimo_aviso: cursor },
+      })
+    ).json()
+    assert.equal(result.structuredContent.aviso, null)
+    assert.equal(result.structuredContent.estado, 'sin_novedades')
+    assert.equal(result.structuredContent.ultima_deteccion.id, id)
+  }
+  const nueva = await (
+    await get({ ...args, ultimo_aviso: 'manresa-huellas-' + (actual - 3600000) })
+  ).json()
+  assert.equal(nueva.aviso.id, id)
+  for (const cursor of [
+    id.replace('manresa', 'vic'),
+    id.replace('huellas', 'nie'),
+    'inventado',
+    123,
+  ]) {
+    assert.equal((await get({ ...args, ultimo_aviso: cursor })).status, 400)
+  }
+})
+
+test('OpenAPI publica la misma herramienta de lectura sin transmitir datos a los proveedores', async (t) => {
+  const peticiones = fuentes(t)
+  const doc = await (await worker.fetch(new Request(base + '/openapi.json'))).json()
+  const { result } = await (await rpc('tools/list')).json()
+  assert.deepEqual(Object.keys(doc.paths), ['/avisos'])
+  assert.deepEqual(Object.keys(doc.paths['/avisos']), ['get'])
+  const operacion = doc.paths['/avisos'].get
+  assert.equal(operacion.operationId, result.tools[0].name)
+  assert.deepEqual(
+    operacion.parameters.map((p) => p.name),
+    Object.keys(result.tools[0].inputSchema.properties),
+  )
+  assert.equal(peticiones.length, 0)
+})

@@ -25,7 +25,7 @@ const frases = {
   ue: 'para el certificado de registro de ciudadano de la UE',
   regreso: 'para la autorización de regreso',
 }
-let solicitud
+let solicitud, caducidad
 
 function mensaje() {
   const seguimiento = document.querySelector('input[name="mode"]:checked').value === 'seguimiento'
@@ -35,7 +35,7 @@ function mensaje() {
   const tarea = seguimiento
     ? 'Muse, busca en CitaLibre ' +
       peticion +
-      '. Mira ahora y cada 15 minutos durante 24 horas. Avísame una sola vez por cada detección nueva de la última hora. Confírmame si puedes programarlo.'
+      '. Mira ahora y cada 15 minutos durante 24 horas. Avísame solo de novedades de la última hora. Confírmame si lo has programado.'
     : 'Muse, ¿ha detectado CitaLibre ' + peticion + ' en la última hora?'
   const limitado = lugar !== provincia && $('service').value !== 'huellas'
   $('prompt').textContent = limitado
@@ -44,9 +44,10 @@ function mensaje() {
       '. Si no hay datos para esta oficina, dime cómo comprobarlo en la sede oficial.\n\n' +
       $('link').href
     : tarea +
-      ' Incluye la hora del aviso, la fuente y el enlace oficial para pedir cita.\n\n' +
+      ' Incluye hora, fuente y enlace oficial. Usa el conector o consulta este enlace.\n\n' +
       $('link').href
   $('feedback').textContent = ''
+  $('open-muse').hidden = true
   $('guide').textContent = limitado
     ? 'Elige toda la provincia para pedir avisos de este trámite.'
     : seguimiento
@@ -79,6 +80,7 @@ function mostrarFuentes(datos) {
 }
 
 async function comprobar() {
+  clearTimeout(caducidad)
   solicitud?.abort()
   const peticion = new AbortController()
   solicitud = peticion
@@ -124,6 +126,19 @@ async function comprobar() {
         '.'
     }
     mostrarFuentes(d)
+    // Una pestaña en reposo no debe presentar como reciente un aviso caducado.
+    if (d.aviso) {
+      const duracion = Date.parse(d.aviso.detectado_utc) + 3600000 - Date.parse(d.consulta_utc)
+      caducidad = setTimeout(
+        () => {
+          $('state').textContent = 'Aviso anterior'
+          $('state').dataset.status = ''
+          $('info').textContent =
+            'Ha pasado más de una hora desde la detección. Pulsa Actualizar para comprobar las novedades.'
+        },
+        Math.max(0, duracion),
+      )
+    }
   } catch {
     if (solicitud !== peticion) return
     $('state').textContent = 'Consulta interrumpida'
@@ -157,6 +172,7 @@ async function copiar(texto, destino, confirmacion) {
   try {
     await navigator.clipboard.writeText(texto)
     $(destino).textContent = confirmacion
+    if (destino === 'feedback') $('open-muse').hidden = false
   } catch {
     $(destino).textContent = 'Selecciona el texto y cópialo manualmente.'
   }
@@ -189,6 +205,16 @@ document.querySelectorAll('input[name="mode"]').forEach((el) => (el.onchange = m
 $('check').onclick = comprobar
 $('copy').onclick = () =>
   copiar($('prompt').textContent, 'feedback', 'Mensaje copiado. Pégalo en Muse.')
+$('copy-setup').onclick = () =>
+  copiar(
+    'Muse, añade CitaLibre como conector personalizado de solo lectura para consultar avisos de Extranjería. Usa MCP por Streamable HTTP sin autenticación en ' +
+      $('endpoint').value +
+      '. Si necesitas la descripción de la API, está en ' +
+      location.origin +
+      '/openapi.json',
+    'url-feedback',
+    'Solicitud copiada. Pégala en el chat con Muse.',
+  )
 $('copy-url').onclick = () => copiar($('endpoint').value, 'url-feedback', 'Dirección copiada.')
 $('endpoint').onclick = () => $('endpoint').select()
 cambiar()

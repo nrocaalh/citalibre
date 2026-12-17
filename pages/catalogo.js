@@ -68,7 +68,7 @@ export function elegir(p) {
     !p ||
     typeof p !== 'object' ||
     Array.isArray(p) ||
-    Object.keys(p).some((k) => !['provincia', 'municipio', 'tramite'].includes(k))
+    Object.keys(p).some((k) => !['provincia', 'municipio', 'tramite', 'ultimo_aviso'].includes(k))
   )
     return null
   const { provincia: region = 'Barcelona', municipio = provincia, tramite = 'nie' } = p
@@ -81,5 +81,18 @@ export function elegir(p) {
   )
     return null
   const lugar = [...oficinas, provincia].find((n) => slug(n) === slug(municipio.trim()))
-  return lugar ? { provincia: 'Barcelona', municipio: lugar, tramite } : null
+  if (!lugar) return null
+  const seleccion = { provincia: 'Barcelona', municipio: lugar, tramite }
+  if (Object.hasOwn(p, 'ultimo_aviso')) {
+    const id = p.ultimo_aviso
+    const prefijo = slug(lugar) + '-' + tramite + '-'
+    if (
+      typeof id !== 'string' ||
+      !id.startsWith(prefijo) ||
+      !/^\d{13}$/.test(id.slice(prefijo.length))
+    )
+      return null
+    seleccion.ultimo_aviso = id
+  }
+  return seleccion
 }

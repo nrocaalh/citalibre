@@ -91,13 +91,19 @@
             <svg aria-hidden="true"><use href="#duplicate" /></svg>Copiar mensaje para Muse
           </button>
           <p role="status" id="feedback"></p>
+          <a id="open-muse" target="_blank" rel="noopener noreferrer" href="https://muse.ai/" hidden
+            >Abrir Muse y pegar el mensaje ↗</a
+          >
           <p class="hint" id="guide"></p>
           <details id="connection">
             <summary>Cómo conectar CitaLibre a Muse</summary>
             <p class="hint">
-              Si Muse admite conectores personalizados, añade CitaLibre con esta dirección. Elige
-              Streamable HTTP sin autenticación.
+              Pídele a Muse que añada CitaLibre como conector de solo lectura. Puedes copiar la
+              solicitud y pegarla en el chat. No necesitas una clave ni un documento de identidad.
             </p>
+            <button type="button" class="sub" id="copy-setup">
+              <svg aria-hidden="true"><use href="#duplicate" /></svg>Copiar solicitud de conexión
+            </button>
             <label for="endpoint">Dirección del conector MCP</label>
             <div class="address">
               <input id="endpoint" readonly /><button

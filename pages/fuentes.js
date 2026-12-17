@@ -203,7 +203,12 @@ function resumen(ultimo, municipio, tramite) {
 export async function consultar(p, origen, ctx) {
   const { tramite, municipio } = p
   const local = municipio !== provincia
-  const fuentes = Object.hasOwn(tiposCitaEx, tramite) ? [citaEx, hayCita] : [hayCita]
+  const fuentes =
+    local && tramite === 'huellas'
+      ? [citaEx]
+      : Object.hasOwn(tiposCitaEx, tramite)
+        ? [citaEx, hayCita]
+        : [hayCita]
   const respuestas = await Promise.allSettled(fuentes.map((f) => obtener(f, origen, ctx)))
   const ahora = Date.now()
   const registros = []
@@ -234,19 +239,16 @@ export async function consultar(p, origen, ctx) {
   const provincial = registros.find((d) => d.municipio === provincia)
   const reciente = ultimo && ahora - ultimo.ms < ventana
   const incompleto = detalle.some((f) => f.estado === 'error')
-  const error =
-    detalle.every((f) => f.estado === 'error') ||
-    (local && tramite === 'huellas' && detalle[0].estado === 'error')
+  const error = detalle.every((f) => f.estado === 'error')
   const sinCobertura = local ? !ultimo : detalle.every((f) => f.estado !== 'consultada')
-  const estado = error
-    ? 'fuente_no_disponible'
-    : sinCobertura
-      ? 'sin_desglose'
-      : reciente
-        ? 'aviso_reciente'
-        : incompleto
-          ? 'consulta_parcial'
-          : 'sin_avisos_recientes'
+  // El cliente puede devolver el último identificador notificado. Una fuente
+  // que se recupere con una observación anterior tampoco dispara un aviso.
+  const ultimaHora = p.ultimo_aviso ? Number(p.ultimo_aviso.slice(-13)) : 0
+  let estado = 'sin_avisos_recientes'
+  if (error) estado = 'fuente_no_disponible'
+  else if (sinCobertura) estado = 'sin_desglose'
+  else if (reciente) estado = ultimo.ms > ultimaHora ? 'aviso_reciente' : 'sin_novedades'
+  else if (incompleto) estado = 'consulta_parcial'
   const deteccion = resumen(ultimo, municipio, tramite)
   const donde = ultimo?.oficinas.length
     ? ultimo.oficinas.join(', ')
@@ -260,6 +262,7 @@ export async function consultar(p, origen, ctx) {
         ' el ' +
         deteccion.hora_madrid +
         ' (hora de Madrid). Comprueba ahora si queda alguna en la sede oficial.',
+    sin_novedades: 'No hay una detección posterior al último aviso comunicado.',
     sin_desglose: local
       ? 'Las fuentes no identifican una oficina en ' +
         municipio +
@@ -273,7 +276,9 @@ export async function consultar(p, origen, ctx) {
       'No hemos podido comprobar los avisos. Prueba más tarde o consulta la sede oficial.',
   }[estado]
   return {
-    ...p,
+    provincia: p.provincia,
+    municipio,
+    tramite,
     nombre_tramite: tramites[tramite].nombre,
     estado,
     mensaje,

@@ -1,8 +1,9 @@
 import { elegir, oficinas, provincia, tramites } from './catalogo.js'
 import { consultar } from './fuentes.js'
 
+const version = '1.1.0'
 const instrucciones =
-  'Consulta avisos públicos de terceros. Nunca confirmes plazas ni reservas. Responde en lenguaje sencillo con oficina, trámite, fuente, hora de Madrid y enlace a la sede. Solo si aviso es distinto de null hay una detección reciente. Cita el enlace de la fuente. No repitas el mismo aviso.id ni notifiques históricos o errores como citas. No pidas documentos ni credenciales. Si el usuario pide seguimiento, confirma si puedes programarlo en tu propio cliente. Esta herramienta solo consulta.'
+  'Consulta avisos públicos de terceros. Nunca confirmes plazas ni reservas. Responde en lenguaje sencillo con oficina, trámite, fuente, hora de Madrid y enlace a la sede. Solo si aviso es distinto de null hay una detección reciente. Cita el enlace de la fuente. En cada nueva consulta usa ultimo_aviso con el último aviso.id comunicado para esa búsqueda. No repitas el mismo aviso.id ni notifiques históricos o errores como citas. No pidas documentos ni credenciales. Si el usuario pide seguimiento, confirma si puedes programarlo en tu propio cliente. Esta herramienta solo consulta.'
 
 const tools = [
   {
@@ -22,6 +23,12 @@ const tools = [
           description:
             'Municipio concreto. Barcelona es la ciudad. Para todas las oficinas elige «Toda la provincia de Barcelona».',
         },
+        ultimo_aviso: {
+          type: 'string',
+          maxLength: 90,
+          description:
+            'Opcional. En consultas periódicas, devuelve el aviso.id que ya comunicaste para ese mismo municipio y trámite. Omítelo en la primera consulta.',
+        },
         tramite: {
           type: 'string',
           enum: Object.keys(tramites),
@@ -39,6 +46,62 @@ const tools = [
     },
   },
 ]
+
+// Los clientes que solo leen REST pueden descubrir la misma consulta que MCP.
+function openapi(origen) {
+  const [tool] = tools
+  const parameters = Object.entries(tool.inputSchema.properties).map(([name, schema]) => ({
+    name,
+    in: 'query',
+    required: tool.inputSchema.required.includes(name),
+    schema,
+  }))
+  return {
+    openapi: '3.1.0',
+    info: { title: 'CitaLibre', version, description: instrucciones },
+    servers: [{ url: origen }],
+    paths: {
+      '/avisos': {
+        get: {
+          operationId: tool.name,
+          summary: tool.title,
+          description: tool.description,
+          parameters,
+          responses: {
+            200: {
+              description:
+                'Resultado de la consulta. Solo aviso distinto de null señala una detección reciente sin comunicar.',
+              content: {
+                'application/json': {
+                  schema: {
+                    type: 'object',
+                    properties: {
+                      estado: { type: 'string' },
+                      mensaje: { type: 'string' },
+                      aviso: {
+                        type: ['object', 'null'],
+                        properties: {
+                          id: { type: 'string' },
+                          hora_madrid: { type: 'string' },
+                          fuente: { type: 'string' },
+                          enlace: { type: 'string', format: 'uri' },
+                          oficinas: { type: 'array', items: { type: 'string' } },
+                        },
+                      },
+                      sede_oficial: { type: 'string', format: 'uri' },
+                    },
+                  },
+                },
+              },
+            },
+            400: { description: 'Parámetros incorrectos.' },
+            503: { description: 'No se han podido consultar las fuentes para este ámbito.' },
+          },
+        },
+      },
+    },
+  }
+}
 
 const cabeceras = {
   'Content-Type': 'application/json; charset=utf-8',
@@ -70,7 +133,7 @@ async function rpc(p, origen, ctx) {
       const v = p.params?.protocolVersion
       result = {
         protocolVersion: ['2025-11-25', '2025-06-18', '2025-03-26'].includes(v) ? v : '2025-11-25',
-        serverInfo: { name: 'citalibre', version: '1.0.0' },
+        serverInfo: { name: 'citalibre', version },
         capabilities: { tools: {} },
         instructions: instrucciones,
       }
@@ -113,6 +176,7 @@ export default {
   async fetch(request, env, ctx) {
     const u = new URL(request.url),
       path = u.pathname.replace(/\/$/, '') || '/'
+    if (path === '/openapi.json' && request.method === 'GET') return json(openapi(u.origin))
     if (path === '/avisos') {
       if (request.method !== 'GET') return json({ error: 'Usa GET' }, 405, { Allow: 'GET' })
       const p = Object.fromEntries(u.searchParams)
