@@ -4,10 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex,nofollow" />
-    <title>CitaLibre · Simulador de avisos para Muse</title>
+    <title>CitaLibre · Avisos de citas de Extranjería en Barcelona</title>
     <link rel="icon" href="/icon.svg" />
     <link rel="stylesheet" href="/style.css" />
-    <script defer src="/app.js"></script>
+    <script type="module" src="/app.js"></script>
   </head>
   <body>
     <svg aria-hidden="true" style="display: none">
@@ -19,7 +19,7 @@
     </svg>
     <header>
       <div class="brand"><img src="/icon.svg" width="38" height="38" alt="" />CitaLibre</div>
-      <span class="tag">Simulación sin citas reales</span>
+      <span class="tag">Servicio independiente</span>
     </header>
     <main>
       <div class="hero">
@@ -29,34 +29,76 @@
               <path d="M20 10q0 5-8 12-8-7-8-12a8 8 0 0 1 16 0Z" />
               <circle cx="12" cy="10" r="3" />
             </svg>
-            Manresa, Barcelona
+            Provincia de Barcelona
           </p>
-          <h1>Prueba los avisos <em>con Muse</em></h1>
+          <h1>Citas de Extranjería <em>con Muse</em></h1>
           <p>
-            Configura un aviso ficticio, pega el mensaje en Muse y compara el código que recibas con
-            el de esta página.
+            Elige dónde y para qué necesitas cita. Puedes consultar los últimos avisos aquí o
+            pedirle a Muse que te avise por el chat.
           </p>
         </div>
         <img src="/manresa.svg" alt="" width="600" height="230" />
       </div>
+      <noscript
+        >Activa JavaScript para consultar los avisos o
+        <a href="https://icp.administracionelectronica.gob.es/icpplus/index.html"
+          >abre la sede oficial</a
+        >.</noscript
+      >
       <div class="grid">
         <section>
-          <h2><span>1</span> Configura tu prueba</h2>
-          <label for="service">Trámite de prueba</label>
-          <select id="service">
-            <option value="nie">Asignación de NIE</option>
-            <option value="huellas">Toma de huellas</option>
-            <option value="recogida">Recogida de la TIE</option>
-          </select>
+          <h2><span>1</span> ¿Qué cita necesitas?</h2>
+          <label for="service">Trámite</label>
+          <select id="service"></select>
+          <label for="place">¿Dónde?</label>
+          <select id="place" aria-describedby="scope"></select>
+          <p class="hint" id="scope"></p>
+          <div class="verify" aria-live="polite">
+            <div class="row">
+              <h3 id="state">Consultando avisos…</h3>
+              <button class="sub" id="check">
+                <svg aria-hidden="true"><use href="#refresh" /></svg>Actualizar
+              </button>
+            </div>
+            <p id="info"></p>
+            <p id="history" hidden></p>
+            <button type="button" class="sub" id="ampliar" hidden>
+              Buscar en toda la provincia →
+            </button>
+            <p id="sources"></p>
+          </div>
+          <a
+            class="official"
+            href="https://icp.administracionelectronica.gob.es/icpplus/index.html"
+            rel="noopener noreferrer"
+            target="_blank"
+            >Comprobar en la sede oficial ↗</a
+          >
+        </section>
+        <section class="panel">
+          <h2><span>2</span> Pídeselo a Muse</h2>
           <fieldset>
-            <legend>Conexión</legend>
+            <legend>¿Qué quieres hacer?</legend>
             <div class="toggle">
-              <label><input type="radio" name="mode" value="mcp" checked />Conector MCP</label>
-              <label><input type="radio" name="mode" value="url" />Enlace web</label>
+              <label
+                ><input type="radio" name="mode" value="seguimiento" checked />Que me avise</label
+              >
+              <label><input type="radio" name="mode" value="ahora" />Preguntar ahora</label>
             </div>
           </fieldset>
-          <div id="connection">
-            <label for="endpoint">URL del conector</label>
+          <div id="prompt"></div>
+          <button class="cta" id="copy">
+            <svg aria-hidden="true"><use href="#duplicate" /></svg>Copiar mensaje para Muse
+          </button>
+          <p role="status" id="feedback"></p>
+          <p class="hint" id="guide"></p>
+          <details id="connection">
+            <summary>Cómo conectar CitaLibre a Muse</summary>
+            <p class="hint">
+              Si Muse admite conectores personalizados, añade CitaLibre con esta dirección. Elige
+              Streamable HTTP sin autenticación.
+            </p>
+            <label for="endpoint">Dirección del conector MCP</label>
             <div class="address">
               <input id="endpoint" readonly /><button
                 id="copy-url"
@@ -66,50 +108,42 @@
                 <svg aria-hidden="true"><use href="#duplicate" /></svg>
               </button>
             </div>
-            <p class="hint" id="url-feedback" role="status">
-              Usa Streamable HTTP sin autenticación.
-            </p>
-          </div>
-          <p class="hint" id="web-guide" hidden>
-            Esta opción comprueba si Muse puede leer un enlace JSON. No prueba el conector MCP.
-          </p>
-          <fieldset>
-            <legend>¿Cuándo aparece el aviso?</legend>
-            <div class="toggle">
-              <label><input type="radio" name="delay" value="0" />Ahora</label>
-              <label><input type="radio" name="delay" value="180" checked />En 3 minutos</label>
-            </div>
-          </fieldset>
-          <p class="hint" id="guide"></p>
-        </section>
-        <section class="panel">
-          <div class="row">
-            <h2><span>2</span> Mensaje para Muse</h2>
-            <button class="sub" id="reset">
-              <svg aria-hidden="true"><use href="#refresh" /></svg>Nueva prueba
-            </button>
-          </div>
-          <div id="prompt"></div>
-          <button class="cta" id="copy">
-            <svg aria-hidden="true"><use href="#duplicate" /></svg>Copiar mensaje
-          </button>
-          <p role="status" id="feedback"></p>
-          <div class="verify">
-            <div class="row">
-              <h3>Código de verificación</h3>
-              <button class="sub" id="check">Comprobar</button>
-            </div>
-            <div class="result" aria-live="polite">
-              <strong id="code">…</strong><span id="state"></span>
-            </div>
-            <p id="info"></p>
-            <a id="link" target="_blank" rel="noopener noreferrer">Ver respuesta JSON ↗</a>
-          </div>
+            <p id="url-feedback" class="hint" role="status"></p>
+            <a id="link" target="_blank" rel="noopener noreferrer"
+              >Ver los datos de esta consulta ↗</a
+            >
+          </details>
         </section>
       </div>
+      <details class="about">
+        <summary>¿Qué significa un aviso de cita?</summary>
+        <p>
+          Un aviso indica que una fuente independiente vio citas para ese trámite en la última hora.
+          La hora indica cuándo se detectaron. Es posible que ya se hayan agotado. Solo la sede
+          oficial puede confirmar y reservar una cita.
+        </p>
+        <p>
+          Usamos el
+          <a href="https://citaex.com/disponibilidad-citas" rel="noreferrer" target="_blank"
+            >índice de disponibilidad de CitaEx</a
+          >
+          y los
+          <a href="https://haycita.es/datos" target="_blank" rel="noreferrer">datos de HayCita</a>
+          para Barcelona. HayCita publica sus observaciones con 30 minutos de retraso bajo licencia
+          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer"
+            >CC BY 4.0</a
+          >. Las dos fuentes pueden tardar en actualizarse. Mostramos las horas de detección en
+          horario de Madrid.
+        </p>
+        <p>
+          Para huellas puedes elegir municipio. En el resto de trámites los datos son provinciales.
+          Si buscas una oficina concreta, comprueba el lugar y la modalidad del trámite en la sede
+          oficial.
+        </p>
+      </details>
     </main>
     <footer>
-      Proyecto independiente de Extranjería. No introduzcas documentos ni datos personales.
+      Introduce tus datos personales solo en la sede oficial. CitaLibre no reserva citas.
     </footer>
   </body>
 </html>

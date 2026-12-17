@@ -65,7 +65,6 @@ header,
 .location,
 h2,
 button,
-.result,
 .address,
 .tag {
   display: flex;
@@ -85,8 +84,7 @@ header {
   font-weight: 750;
   letter-spacing: -0.9px;
 }
-.tag,
-#state:not(:empty) {
+.tag {
   border-radius: 20px;
   padding: 6px 12px;
   color: #76421b;
@@ -255,8 +253,7 @@ footer,
   background: var(--mint);
   border-color: #d6e6db;
 }
-.row,
-.result {
+.row {
   flex-wrap: wrap;
 }
 .sub,
@@ -303,26 +300,77 @@ a {
   padding-top: 16px;
   border-top: 1px solid #bfd7ca;
 }
-.result {
-  gap: 14px;
-  margin: 6px 0;
+#state {
+  font-size: 16px;
 }
-#code {
-  font:
-    600 24px/1.35 ui-monospace,
-    monospace;
-  letter-spacing: 0.07em;
+#state[data-status='aviso_reciente'] {
+  color: #096044;
 }
-#state[data-status='aviso_simulado'] {
-  background: #c9e8d5;
-  color: #134c38;
+#state[data-status='aviso_reciente']:before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #128460;
+  margin-right: 8px;
+}
+.verify #info {
+  font-size: 15px;
+  margin-top: 8px;
+  color: var(--ink);
+}
+#history,
+#sources {
+  margin-top: 8px;
+}
+#sources span {
+  display: block;
+}
+.official {
+  display: block;
+  text-align: center;
+  border: 1px solid var(--green);
+  border-radius: 11px;
+  padding: 12px;
+  margin-top: 18px;
+  text-decoration: none;
+  font-size: 15px;
+}
+.official:hover {
+  background: var(--mint);
+}
+details {
+  padding-top: 16px;
+  border-top: 1px solid #bfd7ca;
+  margin-top: 20px;
+}
+summary {
+  cursor: pointer;
+  color: var(--green);
+  font-weight: 600;
+  font-size: 14px;
+}
+.about {
+  padding: 20px 0;
+  border-color: var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.about p {
+  margin: 10px 0 0;
+  max-width: 90ch;
+  font-size: 15px;
+}
+.about a {
+  font-size: inherit;
+  display: inline;
 }
 a {
   display: inline-block;
   margin-top: 8px;
 }
 footer {
-  padding: 23px 0 32px;
+  padding: 18px 0 32px;
   text-align: center;
 }
 @media (max-width: 800px) {
@@ -379,4 +427,26 @@ footer {
   .toggle label {
     font-size: 13px;
   }
+}
+[hidden] {
+  display: none !important;
+}
+select:disabled {
+  opacity: 1;
+  color: var(--ink);
+  background: #f5f7f4;
+  cursor: default;
+  appearance: none;
+}
+#ampliar {
+  margin-top: 8px;
+  text-decoration: underline;
+}
+#sources {
+  display: grid;
+  gap: 3px;
+  margin-top: 12px;
+}
+#sources a {
+  margin-top: 0;
 }

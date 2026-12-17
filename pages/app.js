@@ -1,107 +1,194 @@
-const $ = (id) => document.getElementById(id)
-const opcion = (name) => document.querySelector('input[name="' + name + '"]:checked').value
-const estados = { pendiente: 'Pendiente', aviso_simulado: 'Aviso simulado', caducado: 'Caducado' }
-let url,
-  timer,
-  run = 0
+import { oficinas, provincia, tramites, elegir } from './catalogo.js'
 
-async function comprobar() {
-  const actual = ++run
-  clearTimeout(timer)
-  try {
-    const r = await fetch(url, { cache: 'no-store' })
-    const data = await r.json()
-    if (actual !== run) return
-    if (!r.ok || data.demo !== true || !data.codigo || !Object.hasOwn(estados, data.estado))
-      throw Error()
-    $('code').textContent = data.codigo
-    $('state').textContent = estados[data.estado]
-    $('state').dataset.status = data.estado
-    const desde = Number(url.searchParams.get('desde'))
-    const ahora = Date.parse(data.consulta_utc) / 1000
-    $('info').textContent = {
-      pendiente: 'El código cambiará cuando aparezca el aviso.',
-      aviso_simulado: 'Compara este código con el que te devuelva Muse.',
-      caducado: 'Pulsa «Nueva prueba» para volver a empezar.',
-    }[data.estado]
-    if (desde && data.estado !== 'caducado') {
-      const cambio = data.estado === 'pendiente' ? desde : desde + 600
-      const texto = data.estado === 'pendiente' ? ' Se activa a las ' : ' Caduca a las '
-      $('info').textContent +=
-        texto + new Date(cambio * 1000).toLocaleTimeString('es-ES') + ' (hora local).'
-      timer = setTimeout(comprobar, Math.max(1, cambio - ahora + 1) * 1000)
-    }
-  } catch {
-    if (actual !== run) return
-    $('state').textContent = ''
-    $('code').textContent = 'Sin conexión'
-    $('info').textContent =
-      'No se pudo consultar /avisos. Comprueba el despliegue y pulsa «Comprobar».'
+const $ = (id) => document.getElementById(id)
+const hora = new Intl.DateTimeFormat('es-ES', {
+  timeZone: 'Europe/Madrid',
+  hour: '2-digit',
+  minute: '2-digit',
+})
+const fecha = new Intl.DateTimeFormat('es-ES', {
+  timeZone: 'Europe/Madrid',
+  dateStyle: 'medium',
+  timeStyle: 'short',
+})
+const estados = {
+  aviso_reciente: 'Aviso reciente',
+  sin_avisos_recientes: 'Sin avisos recientes',
+  fuente_no_disponible: 'No se pudo consultar',
+  consulta_parcial: 'Consulta parcial',
+  sin_desglose: 'Sin datos para esta oficina',
+}
+const frases = {
+  nie: 'para pedir el NIE',
+  huellas: 'para la toma de huellas de la TIE',
+  recogida: 'para recoger la TIE',
+  ue: 'para el certificado de registro de ciudadano de la UE',
+  regreso: 'para la autorización de regreso',
+}
+let solicitud
+
+function mensaje() {
+  const seguimiento = document.querySelector('input[name="mode"]:checked').value === 'seguimiento'
+  const lugar = $('place').value
+  const zona = lugar === provincia ? 'la provincia de Barcelona' : lugar + ' (Barcelona)'
+  const peticion = 'citas ' + frases[$('service').value] + ' en ' + zona
+  const tarea = seguimiento
+    ? 'Muse, busca en CitaLibre ' +
+      peticion +
+      '. Mira ahora y cada 15 minutos durante 24 horas. Avísame una sola vez por cada detección nueva de la última hora. Confírmame si puedes programarlo.'
+    : 'Muse, ¿ha detectado CitaLibre ' + peticion + ' en la última hora?'
+  const limitado = lugar !== provincia && $('service').value !== 'huellas'
+  $('prompt').textContent = limitado
+    ? 'Muse, busco ' +
+      peticion +
+      '. Si no hay datos para esta oficina, dime cómo comprobarlo en la sede oficial.\n\n' +
+      $('link').href
+    : tarea +
+      ' Incluye la hora del aviso, la fuente y el enlace oficial para pedir cita.\n\n' +
+      $('link').href
+  $('feedback').textContent = ''
+  $('guide').textContent = limitado
+    ? 'Elige toda la provincia para pedir avisos de este trámite.'
+    : seguimiento
+      ? 'Pega el mensaje en el chat. El seguimiento solo estará activo si Muse te confirma que lo ha programado.'
+      : 'Pega el mensaje en el chat de Muse para hacer una sola consulta.'
+}
+
+function mostrarFuentes(datos) {
+  const contenedor = $('sources')
+  contenedor.replaceChildren()
+  for (const f of datos.fuentes) {
+    const enlace = document.createElement('a')
+    enlace.href = f.enlace
+    enlace.textContent = f.nombre
+    enlace.target = '_blank'
+    enlace.rel = 'noopener noreferrer'
+    const linea = document.createElement('span')
+    const detalle =
+      f.estado === 'consultada'
+        ? ' · consultada a las ' + hora.format(new Date(f.leido_utc)) + ' h'
+        : f.estado === 'error'
+          ? ' · no disponible'
+          : ' · sin datos para este trámite'
+    linea.append(
+      enlace,
+      detalle + (f.fecha_dato ? ' · datos del ' + f.fecha_dato.split('-').reverse().join('/') : ''),
+    )
+    contenedor.append(linea)
   }
 }
 
-function iniciar() {
-  const esMcp = opcion('mode') === 'mcp'
-  $('connection').hidden = !esMcp
-  $('web-guide').hidden = esMcp
-  $('feedback').textContent = ''
-  $('url-feedback').textContent = 'Usa Streamable HTTP sin autenticación.'
-  const prueba = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) =>
-    b.toString(16).padStart(2, '0'),
-  ).join('')
-  const delay = Number(opcion('delay'))
-  const args = {
-    provincia: 'Barcelona',
-    municipio: 'Manresa',
-    tramite: $('service').value,
-    prueba,
-    desde: delay ? Math.floor(Date.now() / 1000) + delay : 0,
-  }
-  url = new URL('/avisos', location.href)
-  url.search = new URLSearchParams(args)
-  const mcp = location.origin + '/mcp'
-  const intro = esMcp
-    ? 'Usa el conector MCP de CitaLibre (' +
-      mcp +
-      '). Llama a consultar_avisos con estos argumentos exactos.\n' +
-      JSON.stringify(args)
-    : 'Abre este enlace público y lee el JSON.\n' + url.href
-  const futuro = delay
-    ? ' Si está pendiente, repite la consulta una sola vez dentro de 4 minutos y avísame del resultado. Si no puedes programarla, dímelo.'
-    : ''
-  $('prompt').textContent =
-    intro +
-    '\n\nEs una simulación. Devuélveme el estado y el código exactos. Si no puedes consultar los datos, dímelo.' +
-    futuro
-  $('endpoint').value = mcp
-  $('link').href = url.href
-  $('guide').textContent = delay
-    ? 'La cuenta atrás ya ha empezado. El aviso durará 10 minutos. Deja esta página abierta para comparar los códigos.'
-    : 'El aviso está disponible de inmediato y no caduca.'
-  $('code').textContent = '…'
-  $('state').textContent = ''
+async function comprobar() {
+  solicitud?.abort()
+  const peticion = new AbortController()
+  solicitud = peticion
+  $('check').disabled = true
+  $('state').textContent = 'Consultando avisos…'
+  $('state').dataset.status = ''
   $('info').textContent = ''
+  $('history').hidden = true
+  $('ampliar').hidden = true
+  $('sources').replaceChildren()
+  try {
+    const r = await fetch($('link').href, { cache: 'no-store', signal: peticion.signal })
+    const d = await r.json()
+    if (solicitud !== peticion) return
+    if (
+      !Object.hasOwn(estados, d.estado) ||
+      d.tramite !== $('service').value ||
+      d.municipio !== $('place').value
+    )
+      throw Error()
+    $('state').textContent = estados[d.estado]
+    $('state').dataset.status = d.estado
+    $('ampliar').hidden = d.estado !== 'sin_desglose' || d.municipio === provincia
+    $('info').textContent = d.aviso
+      ? d.aviso.fuente +
+        ' detectó citas en ' +
+        (d.aviso.oficinas.join(', ') || 'la provincia, sin indicar oficina') +
+        ' a las ' +
+        hora.format(new Date(d.aviso.detectado_utc)) +
+        ' h. Comprueba si queda alguna.'
+      : d.estado === 'sin_desglose' && d.municipio !== provincia
+        ? 'No tenemos datos de este trámite en ' +
+          d.municipio +
+          '. Puedes ampliar la búsqueda a toda la provincia.'
+        : d.mensaje
+    if (!d.aviso && d.ultima_deteccion) {
+      $('history').hidden = false
+      $('history').textContent =
+        'Última detección publicada por ' +
+        d.ultima_deteccion.fuente +
+        ' el ' +
+        fecha.format(new Date(d.ultima_deteccion.detectado_utc)) +
+        '.'
+    }
+    mostrarFuentes(d)
+  } catch {
+    if (solicitud !== peticion) return
+    $('state').textContent = 'Consulta interrumpida'
+    $('info').textContent =
+      'Revisa tu conexión y pulsa Actualizar. También puedes abrir la sede oficial.'
+  } finally {
+    if (solicitud === peticion) $('check').disabled = false
+  }
+}
+
+function cambiar() {
+  const lugar = $('place').value
+  const tramite = $('service').value
+  $('scope').textContent =
+    tramite === 'huellas'
+      ? 'Puedes buscar en un municipio o en toda la provincia.'
+      : 'Las fuentes no indican la oficina para este trámite. Comprueba en la sede si hay citas en ' +
+        (lugar === provincia ? 'tu municipio' : lugar) +
+        '.'
+  const url = new URL('/avisos', location.origin)
+  url.search = new URLSearchParams(
+    lugar === provincia ? { tramite } : { municipio: lugar, tramite },
+  )
+  $('link').href = url.href
+  history.replaceState(null, '', '/' + url.search)
+  mensaje()
   comprobar()
 }
 
-async function copiar(texto, destino, mensaje) {
-  const prueba = url
+async function copiar(texto, destino, confirmacion) {
   try {
     await navigator.clipboard.writeText(texto)
-    if (prueba === url) $(destino).textContent = mensaje
+    $(destino).textContent = confirmacion
   } catch {
-    if (prueba === url) $(destino).textContent = 'Selecciona el texto y cópialo manualmente.'
+    $(destino).textContent = 'Selecciona el texto y cópialo manualmente.'
   }
 }
 
-document
-  .querySelectorAll('input[type="radio"], select')
-  .forEach((control) => (control.onchange = iniciar))
-$('reset').onclick = iniciar
+for (const [id, t] of Object.entries(tramites)) $('service').add(new Option(t.nombre, id))
+function ajustarZona(lugar) {
+  const local = $('service').value === 'huellas'
+  const zonas = local ? [provincia, ...oficinas] : [...new Set([provincia, lugar])]
+  $('place').replaceChildren(
+    ...zonas.map((n) => new Option(n === 'Barcelona' ? 'Barcelona ciudad' : n, n)),
+  )
+  $('place').value = lugar
+  $('place').disabled = zonas.length === 1
+}
+const inicial = elegir(Object.fromEntries(new URLSearchParams(location.search))) || elegir({})
+$('service').value = inicial.tramite
+ajustarZona(inicial.municipio)
+$('endpoint').value = location.origin + '/mcp'
+$('place').onchange = cambiar
+$('service').onchange = () => {
+  ajustarZona($('service').value === 'huellas' ? 'Manresa' : provincia)
+  cambiar()
+}
+$('ampliar').onclick = () => {
+  ajustarZona(provincia)
+  cambiar()
+}
+document.querySelectorAll('input[name="mode"]').forEach((el) => (el.onchange = mensaje))
 $('check').onclick = comprobar
 $('copy').onclick = () =>
-  copiar($('prompt').textContent, 'feedback', 'Mensaje copiado. Pégalo en el chat con Muse.')
-$('copy-url').onclick = () =>
-  copiar($('endpoint').value, 'url-feedback', 'URL copiada. Añádela como conector en Muse.')
+  copiar($('prompt').textContent, 'feedback', 'Mensaje copiado. Pégalo en Muse.')
+$('copy-url').onclick = () => copiar($('endpoint').value, 'url-feedback', 'Dirección copiada.')
 $('endpoint').onclick = () => $('endpoint').select()
-iniciar()
+cambiar()

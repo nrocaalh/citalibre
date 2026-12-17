@@ -1,35 +1,45 @@
-// Cita local. Demostración aislada, sin consultas ni reservas en Extranjería.
-// Ninguna ruta guarda preferencias, recibe credenciales o llama a servicios externos.
-const params = {
-  provincia: { type: 'string', enum: ['Barcelona'], default: 'Barcelona' },
-  municipio: { type: 'string', enum: ['Manresa'], default: 'Manresa' },
-  tramite: { type: 'string', enum: ['nie', 'huellas', 'recogida'], default: 'nie' },
-  prueba: {
-    type: 'string',
-    pattern: '^[a-f0-9]{16}$',
-    description: 'Identificador público de la simulación.',
-  },
-  desde: {
-    type: 'integer',
-    minimum: 0,
-    maximum: 4102444800,
-    description: 'Segundo Unix de inicio. 0 indica una prueba inmediata.',
-  },
-}
+import { elegir, oficinas, provincia, tramites } from './catalogo.js'
+import { consultar } from './fuentes.js'
+
+const instrucciones =
+  'Consulta avisos públicos de terceros. Nunca confirmes plazas ni reservas. Responde en lenguaje sencillo con oficina, trámite, fuente, hora de Madrid y enlace a la sede. Solo si aviso es distinto de null hay una detección reciente. Cita el enlace de la fuente. No repitas el mismo aviso.id ni notifiques históricos o errores como citas. No pidas documentos ni credenciales. Si el usuario pide seguimiento, confirma si puedes programarlo en tu propio cliente. Esta herramienta solo consulta.'
+
 const tools = [
   {
     name: 'consultar_avisos',
+    title: 'Consultar avisos de Extranjería en Barcelona',
     description:
-      'Solo simulación. Devuelve un aviso ficticio según la hora de la consulta. Nunca indica disponibilidad real. No guarda datos ni activa suscripciones.',
-    inputSchema: { type: 'object', properties: params, additionalProperties: false },
+      'Busca citas detectadas en la última hora para el trámite y lugar elegidos. Pregunta por los datos que falten. Distingue pedir el NIE por primera vez, huellas y recogida de la tarjeta. Hay desglose municipal para huellas. Si falta el desglose, ofrece ampliar a la provincia y pide permiso antes de hacerlo. Nunca atribuyas datos provinciales a una oficina.',
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['municipio', 'tramite'],
+      properties: {
+        provincia: { type: 'string', enum: ['Barcelona'], default: 'Barcelona' },
+        municipio: {
+          type: 'string',
+          enum: [...oficinas, provincia],
+          description:
+            'Municipio concreto. Barcelona es la ciudad. Para todas las oficinas elige «Toda la provincia de Barcelona».',
+        },
+        tramite: {
+          type: 'string',
+          enum: Object.keys(tramites),
+          description: Object.entries(tramites)
+            .map(([id, t]) => id + ' = ' + t.nombre)
+            .join('. '),
+        },
+      },
+    },
     annotations: {
       readOnlyHint: true,
       destructiveHint: false,
       idempotentHint: true,
-      openWorldHint: false,
+      openWorldHint: true,
     },
   },
 ]
+
 const cabeceras = {
   'Content-Type': 'application/json; charset=utf-8',
   'Cache-Control': 'no-store',
@@ -39,65 +49,11 @@ const cabeceras = {
 const json = (data, status = 200, extra = {}) =>
   new Response(JSON.stringify(data, null, 2), { status, headers: { ...cabeceras, ...extra } })
 const invalido = {
-  demo: true,
   error:
-    'Parámetros de prueba incorrectos. Abre la portada para crear una consulta. No envíes datos personales.',
+    'Elige un municipio de Barcelona y un trámite válido. No envíes datos personales. Si usabas la versión anterior, vuelve a copiar el mensaje desde la portada.',
 }
-async function consultar(p, now) {
-  if (
-    !p ||
-    typeof p !== 'object' ||
-    Array.isArray(p) ||
-    Object.keys(p).some((k) => !Object.hasOwn(params, k))
-  )
-    return null
-  const {
-    provincia = 'Barcelona',
-    municipio = 'Manresa',
-    tramite = 'nie',
-    prueba = '0000000000000000',
-    desde = 0,
-  } = p
-  if (
-    provincia !== 'Barcelona' ||
-    municipio !== 'Manresa' ||
-    !params.tramite.enum.includes(tramite) ||
-    typeof prueba !== 'string' ||
-    !/^[0-9a-f]{16}$/.test(prueba) ||
-    !Number.isInteger(desde) ||
-    desde < 0 ||
-    desde > 4102444800
-  )
-    return null
-  const estado =
-    desde === 0 || (now >= desde && now < desde + 600)
-      ? 'aviso_simulado'
-      : now < desde
-        ? 'pendiente'
-        : 'caducado'
-  const bytes = await crypto.subtle.digest(
-    'SHA-256',
-    new TextEncoder().encode([prueba, tramite, desde, estado, 'cita-local-demo-3'].join('|')),
-  )
-  const codigo = Array.from(new Uint8Array(bytes).slice(0, 4), (b) =>
-    b.toString(16).padStart(2, '0'),
-  )
-    .join('')
-    .toUpperCase()
-  return {
-    demo: true,
-    estado,
-    codigo,
-    provincia,
-    municipio,
-    tramite,
-    consulta_utc: new Date(now * 1000).toISOString(),
-    aviso: estado === 'aviso_simulado' ? 'Simulación de un horario ficticio en Manresa.' : null,
-    disponibilidad_real: 'desconocida',
-    nota: 'Prueba técnica. Sin datos oficiales. No hay cita reservada ni notificaciones activadas por este servicio.',
-  }
-}
-async function rpc(p, now) {
+
+async function rpc(p, origen, ctx) {
   const id = p?.id ?? null
   const fallo = (code, message) => json({ jsonrpc: '2.0', id, error: { code, message } })
   if (
@@ -114,10 +70,9 @@ async function rpc(p, now) {
       const v = p.params?.protocolVersion
       result = {
         protocolVersion: ['2025-11-25', '2025-06-18', '2025-03-26'].includes(v) ? v : '2025-11-25',
-        serverInfo: { name: 'cita-local-demo', version: '0.3.0' },
+        serverInfo: { name: 'citalibre', version: '1.0.0' },
         capabilities: { tools: {} },
-        instructions:
-          'Este conector solo simula avisos. Nunca digas que hay disponibilidad real. No solicites datos personales.',
+        instructions: instrucciones,
       }
       break
     }
@@ -129,10 +84,13 @@ async function rpc(p, now) {
       break
     case 'tools/call': {
       if (p.params?.name !== 'consultar_avisos') return fallo(-32602, 'Herramienta desconocida')
-      const data = await consultar(p.params.arguments ?? {}, now)
+      const args = p.params.arguments
+      const filtro = args?.tramite && args?.municipio && elegir(args)
+      const data = filtro ? await consultar(filtro, origen, ctx) : invalido
       result = {
-        content: [{ type: 'text', text: JSON.stringify(data ?? invalido) }],
-        isError: !data,
+        content: [{ type: 'text', text: JSON.stringify(data) }],
+        structuredContent: data,
+        isError: !filtro || data.estado === 'fuente_no_disponible',
       }
       break
     }
@@ -141,22 +99,27 @@ async function rpc(p, now) {
   }
   return json({ jsonrpc: '2.0', id, result })
 }
-const assets = new Set(['/', '/index.html', '/style.css', '/app.js', '/manresa.svg', '/icon.svg'])
+const assets = new Set([
+  '/',
+  '/index.html',
+  '/style.css',
+  '/app.js',
+  '/catalogo.js',
+  '/manresa.svg',
+  '/icon.svg',
+])
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const u = new URL(request.url),
       path = u.pathname.replace(/\/$/, '') || '/'
-    const now = Math.floor(Date.now() / 1000)
     if (path === '/avisos') {
       if (request.method !== 'GET') return json({ error: 'Usa GET' }, 405, { Allow: 'GET' })
       const p = Object.fromEntries(u.searchParams)
-      if (Object.hasOwn(p, 'desde')) {
-        if (!/^\d{1,10}$/.test(p.desde)) return json(invalido, 400)
-        p.desde = Number(p.desde)
-      }
-      const data = await consultar(p, now)
-      return data ? json(data) : json(invalido, 400)
+      const filtro = elegir(p)
+      if (!filtro || Object.keys(p).length !== u.searchParams.size) return json(invalido, 400)
+      const data = await consultar(filtro, u.origin, ctx)
+      return json(data, data.estado === 'fuente_no_disponible' ? 503 : 200)
     }
     if (path === '/mcp') {
       const origin = request.headers.get('Origin')
@@ -186,7 +149,7 @@ export default {
           400,
         )
       }
-      return rpc(obj, now)
+      return rpc(obj, u.origin, ctx)
     }
     if (assets.has(path) && ['GET', 'HEAD'].includes(request.method))
       return env.ASSETS.fetch(request)
