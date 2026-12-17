@@ -1,0 +1,17 @@
+{
+  "name": "cita-extranjeria",
+  "version": "0.1.0",
+  "description": "Asistente local de cita previa de Extranjería. CLI y MCP por stdio.",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "cita-extranjeria": "./cita.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "demo": "node cita.mjs demo"
+  }
+}
