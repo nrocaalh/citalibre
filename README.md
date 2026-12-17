@@ -2,7 +2,7 @@
   <img src="pages/manresa.svg" width="370" alt="El Pont Vell y la Seu de Manresa">
 </p>
 <h1 align="center">CitaLibre</h1>
-<p align="center">Pide a Muse que te acompañe para solicitar una cita de Extranjería en Barcelona.</p>
+<p align="center">Muse revisa por ti la sede oficial de Extranjería y te avisa, o te reserva la cita, en cuanto aparece un hueco.</p>
 <p align="center">
   <a href="https://citalibre.pages.dev/">Preparar mi mensaje</a> ·
   <a href="#conectar-muse">Conectar Muse</a> ·
@@ -13,13 +13,23 @@
 
 ## Conectar Muse
 
-Copia este mensaje en tu chat de [Muse](https://muse.ai/). Puedes cambiar Manresa y el trámite.
+Copia este mensaje en tu chat de [Muse](https://muse.ai/). Puedes cambiar Manresa, el trámite y si quieres solo un aviso o que te la reserve.
 
-> Muse, conecta CitaLibre en https://citalibre.pages.dev/mcp como conector de solo lectura y sin clave. Si necesitas la descripción de la API, usa https://citalibre.pages.dev/openapi.json. Quiero pedir cita para la asignación de NIE en Manresa, Barcelona. Abre la sede oficial o pásame el enlace y guíame paso a paso. Yo me identifico y confirmo en la sede. Cuando te lo pida, cuenta los horarios que veas.
+> Muse, conecta CitaLibre en https://citalibre.pages.dev/mcp (sin clave). Si necesitas la descripción de la API, usa https://citalibre.pages.dev/openapi.json. Búscame cita para la asignación de NIE en Manresa (Barcelona). Revisa la sede oficial cada 15 minutos y avísame en cuanto haya horarios. Pídeme los datos que necesite la sede.
 
-Si ya habías añadido CitaLibre y Muse solo encuentra avisos, pídele que actualice las herramientas del conector. Deben aparecer `preparar_solicitud` y `contar_citas_visibles`. Si tenías un recordatorio de la versión anterior en Muse, puedes cancelarlo allí. El nuevo conector no hace seguimiento periódico.
+### Cómo funciona la búsqueda automática
 
-### Cuando estés en la sede
+1. Muse llama a `buscar_cita_automatica` y recibe el plan: enlace oficial, datos que pide la sede, frecuencia y qué hacer al encontrar cita.
+2. Te pide los datos que exige la sede (documento, nombre, año de nacimiento, nacionalidad, teléfono y correo) y crea una **tarea programada**.
+3. En cada comprobación, Muse abre la [sede oficial](https://icp.administracionelectronica.gob.es/icpplus/index.html) con su navegador, rellena el formulario, lee los horarios y llama a `contar_citas_visibles`.
+4. Si la respuesta es `avisar_ya`, **te avisa al momento** con la oficina, la fecha y la hora.
+5. En el modo **Resérvala por mí**, Muse elige el primer horario y te pide el código que envíe la sede para confirmar. La cita solo existe cuando la sede emite el justificante.
+
+Muse respeta un ritmo prudente (mínimo cada 10 minutos, una sesión cada vez). Si aparece un captcha o un bloqueo, te pide ayuda y no intenta saltarlo. Que la búsqueda funcione depende de que tu Muse admita tareas programadas con navegador. Si no las admite, Muse te lo dirá y puedes seguir los pasos a mano.
+
+Si ya habías añadido CitaLibre, pide a Muse que actualice las herramientas del conector. Deben aparecer `buscar_cita_automatica`, `preparar_solicitud` y `contar_citas_visibles`.
+
+### Si prefieres hacerlo tú en la sede
 
 1. Revisa que la dirección sea `icp.administracionelectronica.gob.es`. Selecciona **Barcelona** como provincia y busca el trámite. La oficina que has indicado es una preferencia. Comprueba qué opciones aparecen.
 2. Lee los requisitos, identifícate en la sede y pulsa **Solicitar cita**. Si estás en el navegador de Muse, usa **Tomar el control del navegador** antes de introducir datos. Muse puede ver la página compartida. También puedes abrir la sede en tu navegador personal fuera de Muse.
@@ -47,7 +57,7 @@ CitaLibre es un asistente independiente. La única referencia para la disponibil
 
 ## Privacidad y extensión opcional
 
-- Introduce documentos, claves y códigos de verificación solo en la sede. Evita pegar capturas o el contenido completo del formulario en un chat.
+- Para la búsqueda automática le das tus datos a Muse, que los escribe en la sede. **CitaLibre nunca los recibe**: el conector rechaza cualquier campo personal. Los datos quedan sujetos a la política de privacidad de Muse. Si prefieres no dárselos, usa el modo guiado y escríbelos tú en la sede.
 - El contador de la web procesa el texto en tu dispositivo y borra la entrada al contar. **Copiar resultado para Muse** prepara únicamente los horarios reconocidos o el mensaje de falta de citas. Tú decides si lo pegas en el chat.
 - En Chrome o Brave para ordenador puedes [descargar la extensión](https://citalibre.pages.dev/citalibre-extension.zip). Descomprime el ZIP, abre la gestión de extensiones, activa el modo de desarrollador y elige **Cargar descomprimida**. Vuelve a CitaLibre y pulsa **Abrir la sede oficial**. No hace falta instalarla para usar Muse.
 - La [extensión](pages/extension) está limitada al dominio de ICP. Mantiene preferencias por pestaña durante 20 minutos, detecta controles compatibles con fechas y horas y deja las acciones en manos de la persona. Las pantallas pueden cambiar. Si no reconoce un calendario, comprueba los resultados en la propia sede.
@@ -57,7 +67,8 @@ CitaLibre es un asistente independiente. La única referencia para la disponibil
 
 | Acceso | Función |
 | --- | --- |
-| `POST /mcp` | MCP mediante Streamable HTTP, sin autenticación, de solo lectura |
+| `POST /mcp` | MCP mediante Streamable HTTP, sin autenticación |
+| [GET /busqueda?tramite=nie&municipio=Manresa&modo=avisar](https://citalibre.pages.dev/busqueda?tramite=nie&municipio=Manresa&modo=avisar) | Equivalente a `buscar_cita_automatica`. Devuelve el plan de búsqueda periódica para Muse (`cada_minutos` entre 10 y 120, `modo` `avisar` o `reservar`) |
 | [GET /openapi.json](https://citalibre.pages.dev/openapi.json) | Descripción OpenAPI para clientes REST |
 | [GET /solicitud?tramite=nie&municipio=Manresa](https://citalibre.pages.dev/solicitud?tramite=nie&municipio=Manresa) | Equivalente a `preparar_solicitud`. Devuelve el enlace de ICP, el siguiente paso y el momento de ceder el control |
 | `POST /recuento` | Equivalente a `contar_citas_visibles`. Acepta hasta 100 horarios en formato `DD/MM/AAAA HH:MM` o el mensaje explícito `No hay citas disponibles` |
@@ -65,7 +76,7 @@ CitaLibre es un asistente independiente. La única referencia para la disponibil
 
 La herramienta de preparación admite los trámites `nie`, `huellas`, `recogida`, `ue`, `regreso`, `invitacion`, `concordancia` y `otro`. Para continuar una solicitud ya abierta, indica `pantalla` según el esquema del conector. El fragmento del enlace de ICP transmite preferencias a la extensión opcional. Sin ella, las opciones se seleccionan a mano.
 
-El recuento distingue `lectura: usuario` de `lectura: navegador_muse`. Ambos son datos aportados al conector. `citas_visibles` es un número o `null` si falta información. `total_citas` se mantiene en `null`. Ninguna operación del conector envía formularios, renueva sesiones o confirma reservas.
+El recuento distingue `lectura: usuario` de `lectura: navegador_muse`. Ambos son datos aportados al conector. `citas_visibles` es un número o `null` si falta información. `total_citas` se mantiene en `null`. El recuento devuelve `accion_muse`: `avisar_ya`, `seguir_buscando` o `revisar_pantalla`. El servidor no accede a la sede ni guarda nada: la búsqueda y la reserva las hace Muse en su navegador.
 
 ## Desarrollo y despliegue
 

@@ -5,14 +5,17 @@ import {
   pantallas,
   preparar,
   contar,
+  vigilar,
+  modos,
+  frecuencia,
   patron,
   mensajeSinCitas,
 } from './catalogo.js'
 
-const version = '2.0.0'
+const version = '2.1.0'
 const protocolos = ['2025-11-25', '2025-06-18', '2025-03-26']
 const instrucciones =
-  'CitaLibre es un asistente independiente para la sede oficial de Extranjería en Barcelona. Pregunta solo por el trámite y el lugar si faltan. Si la persona pide abrir la sede y tu cliente lo permite, usa su navegador compartido con enlace_solicitud. Avísale de que puedes ver la página y cede el control para identificación, verificaciones y confirmación. Si pide contar, lee solo las opciones seleccionables visibles en la pantalla de resultados de icp.administracionelectronica.gob.es y llama a contar_citas_visibles con lectura navegador_muse. Si no tienes esa pantalla, no simules acceso. No uses fuentes externas, sondeos ni reintentos. Facilita el enlace de la sede y explica solo el siguiente paso en lenguaje sencillo. Si ya está dentro, no le hagas reiniciar la sesión. Nunca pidas datos personales, capturas, documentos, códigos, cookies ni credenciales. Solo la persona puede identificarse y confirmar en la sede. No atribuyas al MCP una consulta directa ni una reserva. Sin una pantalla de resultados no sabes si quedan citas. Nunca conviertas null en cero. No hay seguimiento en segundo plano.'
+  'CitaLibre ayuda a Muse a conseguir citas de Extranjería en la sede oficial (provincia de Barcelona). Si la persona quiere que busques citas por ella o que le avises cuando haya, llama a buscar_cita_automatica y sigue el plan: pide los datos que exige la sede, crea una tarea programada en Muse y, en cada comprobación, entra en icp.administracionelectronica.gob.es con tu navegador, lee los horarios seleccionables y llama a contar_citas_visibles con lectura navegador_muse. Cuando accion_muse sea avisar_ya, avisa enseguida. Reserva solo si la persona lo ha autorizado (modo reservar) y nunca digas que hay cita sin la confirmación de la sede. Los datos personales y los códigos que te dé la persona se escriben solo en la sede: no los envíes a CitaLibre ni a otros servicios. Respeta el ritmo del plan, no abras sesiones en paralelo y no intentes saltar captchas ni bloqueos: pide ayuda a la persona. Si solo quiere orientación, usa preparar_solicitud y explica el siguiente paso en lenguaje sencillo. No uses webs de terceros. Sin una pantalla de resultados no sabes si quedan citas: nunca conviertas null en cero.'
 const annotations = {
   readOnlyHint: true,
   destructiveHint: false,
@@ -27,14 +30,20 @@ const horarios = {
   items: { type: 'string', pattern: patron, maxLength: 16 },
 }
 const baseSalida = {
-  estado: { type: 'string', enum: ['sin_comprobar', 'horarios_visibles', 'sin_citas_visibles'] },
+  estado: {
+    type: 'string',
+    enum: ['sin_comprobar', 'horarios_visibles', 'sin_citas_visibles'],
+  },
   mensaje: texto,
   citas_visibles: {
     type: ['integer', 'null'],
     minimum: 0,
     description: 'Número de horarios distintos de la misma pantalla. null significa sin comprobar.',
   },
-  total_citas: { type: 'null', description: 'No se dispone del inventario completo.' },
+  total_citas: {
+    type: 'null',
+    description: 'No se dispone del inventario completo.',
+  },
   horarios,
   reserva_confirmada: {
     type: 'boolean',
@@ -48,6 +57,66 @@ const esquemaSalida = (campos) => ({
   required: Object.keys(baseSalida),
 })
 const tools = [
+  {
+    name: 'buscar_cita_automatica',
+    title: 'Buscar cita automáticamente y avisar',
+    outputSchema: esquemaSalida({
+      provincia: texto,
+      municipio: texto,
+      tramite: texto,
+      nombre_tramite: texto,
+      modo: { type: 'string', enum: modos },
+      cada_minutos: { type: 'integer' },
+      enlace_solicitud: uri,
+      sede_oficial: uri,
+      oficina_referencia: { type: 'object' },
+      datos_para_la_sede: { type: 'array', items: texto },
+      antes_de_empezar: { type: 'array', items: texto },
+      cada_comprobacion: { type: 'array', items: texto },
+      al_encontrar: { type: 'array', items: texto },
+      detener_cuando: { type: 'array', items: texto },
+      ritmo: { type: 'array', items: texto },
+    }),
+    description:
+      'Úsala cuando la persona quiera que busques cita por ella, que le avises cuando haya citas o que se la reserves. Devuelve el plan para que Muse revise la sede oficial periódicamente con su navegador y una tarea programada, cuente los horarios y avise o reserve con permiso. No recibe datos personales.',
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['tramite'],
+      properties: {
+        provincia: {
+          type: 'string',
+          enum: ['Barcelona'],
+          default: 'Barcelona',
+        },
+        municipio: {
+          type: 'string',
+          enum: lugares,
+          description: 'Oficina preferida. Omítelo si acepta cualquier oficina de la provincia.',
+        },
+        tramite: {
+          type: 'string',
+          enum: tramites,
+          description: tramites.map((t) => t + ' = ' + C.tramites[t][0]).join('. '),
+        },
+        cada_minutos: {
+          type: 'integer',
+          minimum: frecuencia.minimo,
+          maximum: frecuencia.maximo,
+          default: frecuencia.defecto,
+          description: 'Cada cuántos minutos revisa Muse la sede.',
+        },
+        modo: {
+          type: 'string',
+          enum: modos,
+          default: 'avisar',
+          description:
+            'avisar: solo avisa cuando haya horarios. reservar: con permiso expreso de la persona, elige el primer horario y completa la reserva.',
+        },
+      },
+    },
+    annotations,
+  },
   {
     name: 'preparar_solicitud',
     title: 'Pedir cita de Extranjería en la sede',
@@ -77,7 +146,11 @@ const tools = [
       },
       documentacion_nie: {
         type: 'object',
-        properties: { requisitos: uri, formulario_ex15: uri, tasa_790_012: uri },
+        properties: {
+          requisitos: uri,
+          formulario_ex15: uri,
+          tasa_790_012: uri,
+        },
       },
       oficina_referencia: {
         type: 'object',
@@ -97,7 +170,11 @@ const tools = [
       additionalProperties: false,
       required: ['tramite'],
       properties: {
-        provincia: { type: 'string', enum: ['Barcelona'], default: 'Barcelona' },
+        provincia: {
+          type: 'string',
+          enum: ['Barcelona'],
+          default: 'Barcelona',
+        },
         municipio: {
           type: 'string',
           enum: lugares,
@@ -133,6 +210,12 @@ const tools = [
       },
       verificado_por_servidor: { type: 'boolean', const: false },
       alcance: texto,
+      accion_muse: {
+        type: 'string',
+        enum: ['avisar_ya', 'seguir_buscando', 'revisar_pantalla'],
+        description:
+          'avisar_ya: avisa a la persona ahora. seguir_buscando: sin citas, espera a la próxima comprobación. revisar_pantalla: no se ha podido leer.',
+      },
     }),
     description:
       'Úsala si la persona te pide leer su pantalla de resultados en icp.administracionelectronica.gob.es o te indica qué horarios le ofrece la sede o que no hay citas. Solo incluye las opciones seleccionables de la misma oficina, trámite y pantalla, nunca citas ya confirmadas. Cuenta horarios distintos, no el total de plazas. No uses horarios de ejemplo, de recordatorios o de citas ya reservadas. No inventes datos ni indiques que has verificado la web.',
@@ -164,18 +247,29 @@ const tools = [
   },
 ]
 
+const rutas = {
+  preparar_solicitud: '/solicitud',
+  contar_citas_visibles: '/recuento',
+  buscar_cita_automatica: '/busqueda',
+}
+
 function openapi(origen) {
   const paths = {}
   for (const tool of tools) {
     const post = tool.name === 'contar_citas_visibles'
     const schema = tool.inputSchema
-    paths[post ? '/recuento' : '/solicitud'] = {
+    paths[rutas[tool.name]] = {
       [post ? 'post' : 'get']: {
         operationId: tool.name,
         summary: tool.title,
         description: tool.description,
         ...(post
-          ? { requestBody: { required: true, content: { 'application/json': { schema } } } }
+          ? {
+              requestBody: {
+                required: true,
+                content: { 'application/json': { schema } },
+              },
+            }
           : {
               parameters: Object.entries(schema.properties).map(([name, value]) => ({
                 name,
@@ -192,7 +286,9 @@ function openapi(origen) {
               'application/json': { schema: tool.outputSchema },
             },
           },
-          400: { description: 'Revisa los campos. No envíes datos personales.' },
+          400: {
+            description: 'Revisa los campos. No envíes datos personales.',
+          },
         },
       },
     }
@@ -212,7 +308,10 @@ const cabeceras = {
   'X-Robots-Tag': 'noindex, nofollow',
 }
 const json = (data, status = 200, extra = {}) =>
-  new Response(JSON.stringify(data, null, 2), { status, headers: { ...cabeceras, ...extra } })
+  new Response(JSON.stringify(data, null, 2), {
+    status,
+    headers: { ...cabeceras, ...extra },
+  })
 const invalido = {
   error: 'Revisa el trámite, el lugar o los horarios. No envíes datos personales.',
 }
@@ -268,14 +367,14 @@ async function rpc(p) {
       break
     case 'tools/call': {
       const name = p.params?.name
+      const herramientas = {
+        preparar_solicitud: preparar,
+        contar_citas_visibles: contar,
+        buscar_cita_automatica: vigilar,
+        consultar_avisos: anterior,
+      }
       const usar =
-        name === 'preparar_solicitud'
-          ? preparar
-          : name === 'contar_citas_visibles'
-            ? contar
-            : name === 'consultar_avisos'
-              ? anterior
-              : null
+        typeof name === 'string' && Object.hasOwn(herramientas, name) ? herramientas[name] : null
       if (!usar) return fallo(-32602, 'Herramienta desconocida')
       const data = usar(p.params.arguments === undefined ? {} : p.params.arguments)
       const salida = data || {
@@ -328,7 +427,9 @@ export default {
     const u = new URL(request.url),
       path = u.pathname.replace(/\/$/, '') || '/'
     if (assets.has(path) && ['GET', 'HEAD'].includes(request.method)) return servir(request, env)
-    if (!['/mcp', '/recuento', '/solicitud', '/avisos', '/openapi.json'].includes(path))
+    if (
+      !['/mcp', '/recuento', '/solicitud', '/busqueda', '/avisos', '/openapi.json'].includes(path)
+    )
       return json({ error: 'Ruta no encontrada' }, 404)
     // Los clientes de servidor no suelen incluir Origin. Para acceso directo
     // desde el navegador de Muse solo se permite su origen exacto, sin cookies.
@@ -356,11 +457,19 @@ export default {
 
 async function api(request, u, path) {
   if (path === '/openapi.json' && request.method === 'GET') return json(openapi(u.origin))
-  if (path === '/solicitud' || path === '/avisos') {
+  if (path === '/solicitud' || path === '/avisos' || path === '/busqueda') {
     if (request.method !== 'GET') return json({ error: 'Usa GET' }, 405, { Allow: 'GET' })
     const p = Object.fromEntries(u.searchParams)
     if (Object.keys(p).length !== u.searchParams.size) return json(invalido, 400)
-    const data = path === '/avisos' ? anterior(p) : preparar(p)
+    if (path === '/busqueda' && p.cada_minutos !== undefined) {
+      if (!/^\d{1,3}$/.test(p.cada_minutos)) return json(invalido, 400)
+      p.cada_minutos = Number(p.cada_minutos)
+    }
+    const data = {
+      '/avisos': anterior,
+      '/busqueda': vigilar,
+      '/solicitud': preparar,
+    }[path](p)
     return data ? json(data) : json(invalido, 400)
   }
   if (path === '/mcp' || path === '/recuento') {
@@ -389,7 +498,11 @@ async function api(request, u, path) {
       obj = JSON.parse(text + decoder.decode())
     } catch {
       return json(
-        { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'JSON inválido' } },
+        {
+          jsonrpc: '2.0',
+          id: null,
+          error: { code: -32700, message: 'JSON inválido' },
+        },
         400,
       )
     }

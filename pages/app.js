@@ -21,6 +21,7 @@ const inicial = (key, valores, defecto) =>
   valores.includes(preferencias.get(key)) ? preferencias.get(key) : defecto
 $('service').value = inicial('tramite', tramites, 'nie')
 $('place').value = inicial('municipio', lugares, 'Manresa')
+$('mode').value = inicial('modo', ['avisar', 'reservar'], 'avisar')
 $('endpoint').value = location.origin + '/mcp'
 $('requirements').href = nie.requisitos
 $('ex15').href = nie.formulario_ex15
@@ -44,16 +45,21 @@ function actualizar() {
   $('office-step').textContent =
     municipio === toda ? '' : ' en ' + municipio + ' si aparece en la lista'
   $('nie').hidden = tramite !== 'nie'
+  const reservar = $('mode').value === 'reservar'
   $('prompt').textContent =
     'Usa CitaLibre (' +
     $('endpoint').value +
-    ') y guíame paso a paso. Quiero cita ' +
+    ') y búscame cita ' +
     mensajes[tramite] +
     ' en ' +
     zona +
-    '. Abre la sede oficial o dame el enlace. Me identifico y confirmo allí, sin datos por chat. Cuando te lo pida, cuenta solo los horarios que muestre la sede.'
+    '. Revisa la sede oficial cada 15 minutos y ' +
+    (reservar
+      ? 'en cuanto haya un horario, resérvamelo y avísame. Te autorizo a reservar el primero que salga. '
+      : 'avísame en cuanto haya horarios. Yo decidiré si la reservo. ') +
+    'Pídeme los datos que necesite la sede.'
   $('setup').textContent =
-    'Muse, añade CitaLibre como conector MCP de solo lectura sin autenticación. Si necesitas la descripción de la API, está en ' +
+    'Muse, añade CitaLibre como conector MCP (sin autenticación). Si necesitas la descripción de la API, está en ' +
     location.origin +
     '/openapi.json\n\n' +
     $('prompt').textContent
@@ -64,7 +70,11 @@ function actualizar() {
 }
 
 function cambiar() {
-  const params = new URLSearchParams({ tramite: $('service').value, municipio: $('place').value })
+  const params = new URLSearchParams({
+    tramite: $('service').value,
+    municipio: $('place').value,
+    modo: $('mode').value,
+  })
   history.replaceState(null, '', location.pathname + '?' + params)
   actualizar()
 }
@@ -125,6 +135,7 @@ function contar(texto) {
 
 $('place').addEventListener('change', cambiar)
 $('service').addEventListener('change', cambiar)
+$('mode').addEventListener('change', cambiar)
 $('endpoint').addEventListener('click', () => $('endpoint').select())
 $('copy').addEventListener('click', () =>
   copiar('prompt', 'feedback', 'Mensaje copiado. Pégalo en el chat con Muse.'),

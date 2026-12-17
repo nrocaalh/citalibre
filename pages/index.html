@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex,nofollow" />
     <meta name="theme-color" content="#faf9f3" />
-    <title>CitaLibre · Cita de Extranjería con ayuda de Muse</title>
+    <title>CitaLibre · Muse te busca cita de Extranjería</title>
     <link rel="icon" href="/icon.svg" />
     <link rel="stylesheet" href="/style.css" />
     <script type="module" src="/app.js"></script>
@@ -16,7 +16,9 @@
         <rect x="8" y="8" width="13" height="13" rx="3" />
         <path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2" />
       </symbol>
-      <symbol id="arrow" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12" /></symbol>
+      <symbol id="arrow" viewBox="0 0 24 24">
+        <path d="M6 18 18 6M6 6h12v12" />
+      </symbol>
       <symbol id="lock" viewBox="0 0 24 24">
         <rect x="5" y="10" width="14" height="11" rx="3" />
         <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" />
@@ -44,10 +46,10 @@
             </svg>
             Provincia de Barcelona
           </p>
-          <h1>Tu cita de Extranjería <em>con ayuda de Muse</em></h1>
+          <h1>Muse te busca <em>cita de Extranjería</em></h1>
           <p>
-            Copia tu mensaje y pégalo en el chat. Muse te guía y tú confirmas la cita en la sede
-            oficial.
+            Copia tu mensaje y pégalo en el chat. Muse revisa la sede oficial por ti cada pocos
+            minutos y te avisa, o te reserva la cita, en cuanto aparezca.
           </p>
         </div>
         <img src="/manresa.svg" alt="" width="600" height="230" />
@@ -71,6 +73,13 @@
             <div>
               <label for="place">Lugar preferido</label>
               <select id="place"></select>
+            </div>
+            <div>
+              <label for="mode">Cuando haya citas</label>
+              <select id="mode">
+                <option value="avisar">Avísame</option>
+                <option value="reservar">Resérvala por mí</option>
+              </select>
             </div>
           </div>
           <p id="prompt"></p>
@@ -128,7 +137,8 @@
             target="_blank"
             rel="noopener noreferrer"
           >
-            Abrir la sede oficial <svg aria-hidden="true"><use href="#arrow" /></svg>
+            Abrir la sede oficial
+            <svg aria-hidden="true"><use href="#arrow" /></svg>
           </a>
           <p class="small safety">
             <svg aria-hidden="true"><use href="#lock" /></svg>
@@ -157,7 +167,9 @@
                   >Requisitos de la Policía Nacional ↗</a
                 >
               </li>
-              <li><a id="ex15" target="_blank" rel="noopener noreferrer">Formulario EX-15 ↗</a></li>
+              <li>
+                <a id="ex15" target="_blank" rel="noopener noreferrer">Formulario EX-15 ↗</a>
+              </li>
               <li>
                 <a id="fee" target="_blank" rel="noopener noreferrer">Tasa 790, código 012 ↗</a>
               </li>
@@ -179,8 +191,8 @@
               </p>
               <ol>
                 <li>
-                  <a download href="/citalibre-extension.zip">Descarga la extensión</a> y
-                  descomprime el ZIP.
+                  <a download href="/citalibre-extension.zip">Descarga la extensión</a>
+                  y descomprime el ZIP.
                 </li>
                 <li>En tu navegador, abre Extensiones y entra en «Gestionar extensiones».</li>
                 <li>

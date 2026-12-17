@@ -7,6 +7,12 @@ const base = 'https://citalibre.test'
 const sede = 'https://icp.administracionelectronica.gob.es/icpplus/index.html'
 const solicitud = 'preparar_solicitud'
 const recuento = 'contar_citas_visibles'
+const busqueda = 'buscar_cita_automatica'
+const rutas = {
+  [solicitud]: ['/solicitud', 'get'],
+  [recuento]: ['/recuento', 'post'],
+  [busqueda]: ['/busqueda', 'get'],
+}
 const nie = { municipio: 'Manresa', tramite: 'nie' }
 const h1 = '29/02/2028 09:00'
 const h2 = '29/02/2028 09:10'
@@ -89,7 +95,10 @@ test('El conector negocia la versión, acepta la notificación de inicio y respo
     assert.ok(result.capabilities.tools)
     assert.match(result.instructions, /datos personales/i)
   }
-  const notify = await post('/mcp', { jsonrpc: '2.0', method: 'notifications/initialized' })
+  const notify = await post('/mcp', {
+    jsonrpc: '2.0',
+    method: 'notifications/initialized',
+  })
   assert.equal(notify.status, 202)
   assert.equal(await notify.text(), '')
   assert.deepEqual((await rpc('ping')).result, {})
@@ -97,7 +106,7 @@ test('El conector negocia la versión, acepta la notificación de inicio y respo
 
 test('El catálogo MCP anuncia solo acciones de lectura y entradas cerradas', async () => {
   const { tools } = (await rpc('tools/list')).result
-  assert.deepEqual(tools.map((tool) => tool.name).sort(), [recuento, solicitud])
+  assert.deepEqual(tools.map((tool) => tool.name).sort(), [busqueda, recuento, solicitud])
   for (const tool of tools) {
     assert.equal(tool.annotations.readOnlyHint, true)
     assert.equal(tool.annotations.destructiveHint, false)
@@ -120,7 +129,11 @@ test('La guía de NIE en Manresa enlaza a ICP y deja la disponibilidad sin compr
   desconocido(data)
   assert.equal(data.sede_oficial, sede)
   assert.equal(data.enlace_solicitud.split('#')[0], sede)
-  assert.deepEqual(C.leer(data.enlace_solicitud), { ...nie, provincia: 'Barcelona', hora: 0 })
+  assert.deepEqual(C.leer(data.enlace_solicitud), {
+    ...nie,
+    provincia: 'Barcelona',
+    hora: 0,
+  })
   assert.equal(data.pantalla, 'provincia')
   assert.equal(data.guia_muse.dominio, new URL(sede).hostname)
   assert.equal(data.guia_muse.accion, 'abrir_o_compartir_enlace')
@@ -190,7 +203,10 @@ test('El resumen para Muse solo contiene horarios válidos de la selección loca
   const local = C.pegar('CITA 1 ' + h1 + '\nCITA 2 ' + h2 + '\nCITA 3 ' + h2)
   const mensaje = C.paraMuse(local)
   assert.ok(mensaje.includes(h1) && mensaje.includes(h2))
-  const data = await call(recuento, { lectura: 'usuario', horarios: local.horarios })
+  const data = await call(recuento, {
+    lectura: 'usuario',
+    horarios: local.horarios,
+  })
   assert.equal(data.citas_visibles, 2)
   assert.equal(data.citas_visibles, local.citas_visibles)
   assert.equal(data.origen, 'datos_aportados_por_el_usuario')
@@ -294,7 +310,8 @@ test('El contrato OpenAPI comparte los esquemas de entrada y las operaciones con
   const doc = await json(await get('/openapi.json'))
   const { tools } = (await rpc('tools/list')).result
   assert.deepEqual(doc.servers, [{ url: base }])
-  assert.deepEqual(Object.keys(doc.paths).sort(), ['/recuento', '/solicitud'])
+  assert.deepEqual(Object.keys(doc.paths).sort(), ['/busqueda', '/recuento', '/solicitud'])
+  assert.equal(doc.paths['/busqueda'].get.operationId, busqueda)
   const guia = doc.paths['/solicitud'].get
   const contar = doc.paths['/recuento'].post
   assert.equal(guia.operationId, solicitud)
@@ -318,7 +335,11 @@ test('Los errores JSON-RPC distinguen formato, método y herramienta inválidos'
   const malformed = await json(await post('/mcp', '{'), 400)
   assert.equal(malformed.error.code, -32700)
   const invalid = await json(
-    await post('/mcp', { jsonrpc: '2.0', method: 'ping', id: { nombre: 'dato-privado' } }),
+    await post('/mcp', {
+      jsonrpc: '2.0',
+      method: 'ping',
+      id: { nombre: 'dato-privado' },
+    }),
   )
   assert.equal(invalid.error.code, -32600)
   assert.equal(invalid.id, null)
@@ -354,9 +375,12 @@ test('La API limita métodos, origen, parámetros, formato y tamaño de cada cue
 
 test('El navegador de Muse puede acceder a ambos contratos desde su origen exacto sin credenciales', async () => {
   const origen = 'https://muse.ai'
-  for (const path of ['/mcp', '/solicitud', '/recuento', '/openapi.json']) {
+  for (const path of ['/mcp', '/solicitud', '/recuento', '/busqueda', '/openapi.json']) {
     const pre = await worker.fetch(
-      new Request(base + path, { method: 'OPTIONS', headers: { Origin: origen } }),
+      new Request(base + path, {
+        method: 'OPTIONS',
+        headers: { Origin: origen },
+      }),
     )
     assert.equal(pre.status, 204)
     assert.equal(pre.headers.get('Access-Control-Allow-Origin'), origen)
@@ -380,7 +404,7 @@ test('El navegador de Muse puede acceder a ambos contratos desde su origen exact
     { Origin: origen, 'MCP-Protocol-Version': '2025-11-25' },
   )
   assert.equal(respuesta.headers.get('Access-Control-Allow-Origin'), origen)
-  assert.equal((await json(respuesta)).result.tools.length, 2)
+  assert.equal((await json(respuesta)).result.tools.length, 3)
   assert.equal((await post('/mcp', {}, { 'MCP-Protocol-Version': 'incompatible' })).status, 400)
 })
 
@@ -388,11 +412,10 @@ test('El cliente recibe todos los campos de salida declarados incluso al rechaza
   const { tools } = (await rpc('tools/list')).result
   const esquema = await json(await get('/openapi.json'))
   for (const tool of tools) {
-    const api =
-      tool.name === solicitud ? esquema.paths['/solicitud'].get : esquema.paths['/recuento'].post
+    const api = esquema.paths[rutas[tool.name][0]][rutas[tool.name][1]]
     assert.deepEqual(api.responses[200].content['application/json'].schema, tool.outputSchema)
     const rechazo = await call(tool.name, { nombre: 'dato-privado' }, true)
-    const valida = await call(tool.name, tool.name === solicitud ? nie : { horarios: [h1] })
+    const valida = await call(tool.name, tool.name === recuento ? { horarios: [h1] } : nie)
     for (const campo of tool.outputSchema.required) {
       assert.ok(Object.hasOwn(rechazo, campo), campo)
       assert.ok(Object.hasOwn(valida, campo), campo)
@@ -428,4 +451,63 @@ test('El contenido estático impide formularios, incrustación y llamadas de red
   assert.equal(pagina.headers.get('Referrer-Policy'), 'no-referrer')
   const zip = await worker.fetch(new Request(base + '/citalibre-extension.zip'), env)
   assert.match(zip.headers.get('Content-Disposition'), /attachment/)
+})
+
+test('Muse recibe un plan de búsqueda automática sin datos personales', async () => {
+  const plan = await call(busqueda, {
+    ...nie,
+    cada_minutos: 15,
+    modo: 'reservar',
+  })
+  desconocido(plan)
+  assert.equal(plan.modo, 'reservar')
+  assert.equal(plan.cada_minutos, 15)
+  assert.equal(plan.enlace_solicitud.split('#')[0], sede)
+  assert.equal(plan.oficina_referencia.nombre, 'Comisaría de Manresa')
+  for (const lista of [
+    'datos_para_la_sede',
+    'antes_de_empezar',
+    'cada_comprobacion',
+    'al_encontrar',
+    'detener_cuando',
+    'ritmo',
+  ])
+    assert.ok(plan[lista].length > 0, lista)
+  assert.match(plan.antes_de_empezar.join(' '), /tarea programada/)
+  assert.match(plan.cada_comprobacion.join(' '), /contar_citas_visibles/)
+  assert.match(plan.al_encontrar.join(' '), /código/)
+  assert.match(plan.ritmo.join(' '), /captcha/)
+  const aviso = await call(busqueda, nie)
+  assert.equal(aviso.modo, 'avisar')
+  assert.equal(aviso.cada_minutos, 15)
+  assert.doesNotMatch(aviso.al_encontrar.join(' '), /primer horario de Manresa y avanza/)
+  assert.deepEqual(
+    plan,
+    await json(
+      await get('/busqueda?' + new URLSearchParams({ ...nie, cada_minutos: 15, modo: 'reservar' })),
+    ),
+  )
+  for (const malo of [
+    { ...nie, cada_minutos: 1 },
+    { ...nie, cada_minutos: 500 },
+    { ...nie, modo: 'todo' },
+    { ...nie, pasaporte: 'dato-privado' },
+    { ...nie, cada_minutos: '15' },
+  ])
+    await call(busqueda, malo, true)
+  assert.equal((await get('/busqueda?tramite=nie&cada_minutos=5')).status, 400)
+  assert.equal((await get('/busqueda?tramite=nie&cada_minutos=abc')).status, 400)
+})
+
+test('El recuento indica a Muse si debe avisar, seguir buscando o revisar', async () => {
+  assert.equal(
+    (await call(recuento, { lectura: 'navegador_muse', horarios: [h1, h2] })).accion_muse,
+    'avisar_ya',
+  )
+  assert.equal((await call(recuento, { mensaje_sede: sinCitas })).accion_muse, 'seguir_buscando')
+  assert.equal((await call(recuento, { horarios: [] })).accion_muse, 'revisar_pantalla')
+  for (const name of ['constructor', 'toString', '__proto__']) {
+    const { error } = await rpc('tools/call', { name, arguments: {} })
+    assert.equal(error.code, -32602)
+  }
 })
