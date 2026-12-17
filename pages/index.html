@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Cita local · Prueba con Muse</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f8f3;color:#193e35;font:16px/1.48 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,select{font:inherit;color:inherit;cursor:pointer}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #d28d45;outline-offset:3px}
+main{width:min(1020px,91vw);margin:auto}header,.logo,.meta,footer{display:flex;align-items:center}header,footer,.meta{justify-content:space-between}header{padding:24px 0;border-bottom:1px solid #d2dcd3}.logo{gap:10px;font-size:21px;letter-spacing:-.7px;font-weight:720}.tag{font-size:12px;font-weight:600;background:#f4ead6;color:#745020;padding:7px 13px;border-radius:20px}article{display:grid;grid-template-columns:1fr 1.03fr;gap:clamp(34px,6vw,80px);align-items:start;margin:clamp(32px,7vh,76px) auto}h1{font:normal clamp(42px,4.7vw,65px)/1.02 Georgia,serif;letter-spacing:-.05em;margin:12px 0 16px}em{color:#17745e}p{margin:0}.intro{color:#50635c;margin-bottom:24px}.kicker{color:#1b7159;font-size:11px;font-weight:700;letter-spacing:1.75px;text-transform:uppercase}label{display:block;font-size:14px;font-weight:600;margin-top:16px}select{font-size:15px;display:block;width:100%;margin-top:7px;min-width:0;border:1px solid #c8d4cd;border-radius:10px;background:white;padding:11px 12px;height:48px;font-weight:400}button{border:0;background:transparent;padding:0}.cta{width:100%;background:#11634f;color:white;font-size:15px;font-weight:600;display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-radius:11px;margin:14px 0 8px}.cta:hover{background:#0b4d3e}.hint{font-size:13px;color:#51665a;margin-top:12px}section{min-width:0}.panel{background:#e2ece4;border-radius:24px;padding:clamp(18px,3vw,30px)}.meta{gap:10px;flex-wrap:wrap;font-size:13px;font-weight:600}.sub{color:#176550;border-bottom:1px solid #78a795;font-size:13px}.bubble{background:white;border-radius:3px 14px 14px 14px;padding:17px;font-size:15px;line-height:1.55;box-shadow:0 1px 3px #26473812;overflow-wrap:anywhere;white-space:pre-line;margin-top:17px;user-select:all}.verify{margin-top:23px;border-top:1px solid #c4d6ca;padding-top:20px}.verify b{font:600 23px/1.3 ui-monospace,monospace;letter-spacing:.07em;margin:6px 0 0;display:block}.verify p{font-size:13px;color:#405c50}.verify strong{font-size:14px}a{color:#11634f;text-underline-offset:3px}footer{gap:14px;flex-wrap:wrap;font-size:13px;color:#586e62;border-top:1px solid #d2dcd3;padding:19px 0 30px}.endpoint{font-family:ui-monospace,monospace;font-size:12px;overflow-wrap:anywhere}.guide{line-height:1.55;font-size:13px;margin:8px 0 0;color:#43594e}#feedback{font-size:13px;color:#18573f} @media(max-width:760px){article{grid-template-columns:1fr;gap:24px;margin:25px 0}main{max-width:520px}h1{font-size:46px}.panel{padding:17px}header{padding:17px 0}.intro{margin-bottom:20px}.tag{font-size:11px}.logo{font-size:18px}}
+</style>
+<main>
+<header><div class="logo"><svg width="37" height="37" viewBox="0 0 40 40"><rect width="40" height="40" fill="#125b49" rx="12"/><path d="M12 14h16v15H12z M16 11v5m8-5v5M12 19h16" fill="none" stroke="#f3f6e8" stroke-linecap="round" stroke-width="2"/><circle cx="23" cy="24" r="2" fill="#dbed77"/></svg>Cita local</div><div class="tag">Simulación · Sin citas reales</div></header>
+<article><section>
+<div class="kicker">Manresa · Barcelona</div>
+<h1>Prueba los avisos <em>con Muse.</em></h1>
+<p class="intro">Copia el mensaje, pégalo en tu chat con Muse y compara el código que te devuelva con el de esta página.</p>
+<label>Trámite de prueba<select id="service"><option value="nie">Asignación de NIE</option><option value="huellas">Toma de huellas</option><option value="recogida">Recogida de la TIE</option></select></label>
+<label>Conexión<select id="mode"><option value="url">Enlace web · lectura de JSON</option><option value="mcp" selected>Conector MCP · HTTP</option></select></label>
+<label>Cuándo aparece el aviso<select id="delay"><option value="0">Ahora</option><option value="180" selected>Dentro de 3 minutos</option></select></label>
+<p class="hint" id="guide"></p>
+</section>
+<section class="panel">
+<div class="meta">Mensaje para Muse<button class="sub" id="reset">Nueva prueba</button></div>
+<div class="bubble" id="prompt"></div>
+<button class="cta" id="copy">Copiar mensaje <span aria-hidden="true">→</span></button>
+<div role="status" id="feedback"></div>
+<div class="verify">
+<div class="meta"><strong>Resultado esperado</strong><button class="sub" id="check">Comprobar</button></div>
+<b id="code" aria-live="polite">…</b>
+<p id="info"></p>
+<p style="margin-top:10px"><a id="link" target="_blank" rel="noopener noreferrer">Abrir respuesta JSON ↗</a></p>
+</div></section></article>
+<footer><span>Prueba independiente. No introduzcas documentos ni datos personales.</span><span class="endpoint" id="endpoint"></span></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+let url,timer,run=0
+async function comprobar(){
+ const actual=++run
+ clearTimeout(timer)
+ try{
+   const r=await fetch(url,{cache:'no-store'})
+   const data=await r.json()
+   if(actual!==run)return
+   if(!r.ok||data.demo!==true||!data.codigo)throw Error()
+   $('code').textContent=data.codigo
+   const desde=Number(url.searchParams.get('desde'))
+   const ahora=Date.parse(data.consulta_utc)/1000
+   $('info').textContent=({pendiente:'Aún no hay aviso simulado. Cuando se active cambiará el código.',aviso_simulado:'Aviso ficticio activo. Este código se obtiene al consultar el enlace o la herramienta.',caducado:'Prueba caducada. Pulsa «Nueva prueba» para repetirla.'})[data.estado]
+   if(desde && data.estado!=='caducado'){
+     const cambio=data.estado==='pendiente'?desde:desde+600
+     $('info').textContent+=' Próximo cambio a las '+new Date(cambio*1000).toLocaleTimeString('es-ES')+' (hora local).'
+     timer=setTimeout(comprobar,Math.max(1,cambio-ahora+1)*1000)
+   }
+ }catch{
+   if(actual===run){$('code').textContent='Sin conexión';$('info').textContent='Comprueba que el ZIP completo esté desplegado en Cloudflare Pages y que incluya _worker.js.'}
+ }
+}
+function iniciar(){
+  if(!/^https?:$/.test(location.protocol)){
+    $('prompt').textContent='Sube el ZIP completo a Cloudflare Pages y abre la dirección de tu proyecto.'
+    $('copy').disabled=true;$('check').disabled=true;return
+  }
+  $('feedback').textContent=''
+  const prueba=Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('')
+  const delay=Number($('delay').value)
+  const args={provincia:'Barcelona',municipio:'Manresa',tramite:$('service').value,prueba,desde:delay?Math.floor(Date.now()/1000)+delay:0}
+  url=new URL('/avisos',location.href)
+  url.search=new URLSearchParams(args)
+  const mcp=location.origin+'/mcp'
+  const esMcp=$('mode').value==='mcp'
+  const intro=esMcp?'Conecta el servidor MCP público de prueba '+mcp+' mediante Streamable HTTP sin autenticación, si es compatible. Llama a consultar_avisos con estos argumentos exactos.\n'+JSON.stringify(args):'Abre este enlace público y lee el JSON.\n'+url.href
+  const futuro=delay?' Si el estado es pendiente y puedes programar una tarea, repite esta consulta una sola vez dentro de 4 minutos. Si sigue pendiente o no puedes programarla, dímelo.':''
+  $('prompt').textContent=intro+'\n\nEs una simulación. Devuélveme el estado y el código exactos de la respuesta. Si no puedes consultarla, indícalo sin inventar datos.'+futuro
+  $('endpoint').textContent=mcp
+  $('link').href=url.href
+  $('guide').textContent=(esMcp?'Si Muse no admite este conector, prueba la opción de enlace web.':'Este modo comprueba la lectura del enlace. Para probar MCP, cambia el tipo de conexión.')+(delay?' El aviso dura diez minutos. Mantén esta página abierta para comparar ambos códigos.':'')
+  $('code').textContent='…';$('info').textContent=''
+  comprobar()
+}
+for(const id of ['service','mode','delay'])$(id).onchange=iniciar
+$('reset').onclick=iniciar
+$('check').onclick=comprobar
+$('copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText($('prompt').textContent);$('feedback').textContent='Copiado. Pégalo en el chat con Muse.'}
+  catch{$('feedback').textContent='Selecciona y copia el texto del mensaje.'}
+}
+iniciar()
+</script>
+</html>
