@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Cita local · Extranjería",
-  "description": "Asistencia en la pestaña que abres con Cita local. Preselección, aviso de hora y lectura de opciones visibles.",
-  "version": "0.1.0",
+  "name": "CitaLibre · Cita de Extranjería",
+  "description": "Asistente independiente. Te guía y cuenta los horarios que ves en la sede, sin enviar datos ni confirmar citas.",
+  "version": "2.0.0",
   "permissions": ["storage"],
   "background": { "service_worker": "sesion.js" },
   "content_scripts": [

@@ -4,22 +4,35 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex,nofollow" />
-    <title>CitaLibre · Avisos de citas de Extranjería en Barcelona</title>
+    <meta name="theme-color" content="#faf9f3" />
+    <title>CitaLibre · Cita de Extranjería con ayuda de Muse</title>
     <link rel="icon" href="/icon.svg" />
     <link rel="stylesheet" href="/style.css" />
     <script type="module" src="/app.js"></script>
   </head>
   <body>
-    <svg aria-hidden="true" style="display: none">
+    <svg aria-hidden="true" width="0" height="0" class="icons">
       <symbol id="duplicate" viewBox="0 0 24 24">
         <rect x="8" y="8" width="13" height="13" rx="3" />
         <path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2" />
       </symbol>
-      <symbol id="refresh" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" /></symbol>
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12" /></symbol>
+      <symbol id="lock" viewBox="0 0 24 24">
+        <rect x="5" y="10" width="14" height="11" rx="3" />
+        <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" />
+      </symbol>
+      <symbol id="chat" viewBox="0 0 24 24">
+        <path d="M20 14a4 4 0 0 1-4 4H9l-5 4V7a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4Z M8 9h8 M8 13h5" />
+      </symbol>
+      <symbol id="link" viewBox="0 0 24 24">
+        <path d="M10 14 14 10M13 16l-3 3a5 5 0 0 1-7-7l3-3M11 8l3-3a5 5 0 0 1 7 7l-3 3" />
+      </symbol>
     </svg>
     <header>
       <div class="brand"><img src="/icon.svg" width="38" height="38" alt="" />CitaLibre</div>
-      <span class="tag">Servicio independiente</span>
+      <a class="connect" href="#connection">
+        <svg aria-hidden="true"><use href="#link" /></svg>Conectar Muse
+      </a>
     </header>
     <main>
       <div class="hero">
@@ -31,125 +44,195 @@
             </svg>
             Provincia de Barcelona
           </p>
-          <h1>Citas de Extranjería <em>con Muse</em></h1>
+          <h1>Tu cita de Extranjería <em>con ayuda de Muse</em></h1>
           <p>
-            Elige dónde y para qué necesitas cita. Puedes consultar los últimos avisos aquí o
-            pedirle a Muse que te avise por el chat.
+            Copia tu mensaje y pégalo en el chat. Muse te guía y tú confirmas la cita en la sede
+            oficial.
           </p>
         </div>
         <img src="/manresa.svg" alt="" width="600" height="230" />
       </div>
-      <noscript
-        >Activa JavaScript para consultar los avisos o
-        <a href="https://icp.administracionelectronica.gob.es/icpplus/index.html"
+      <noscript>
+        Activa JavaScript para preparar tu consulta o
+        <a href="https://icp.administracionelectronica.gob.es/icpplus/index.html" rel="noreferrer"
           >abre la sede oficial</a
-        >.</noscript
-      >
-      <div class="grid">
-        <section>
-          <h2><span>1</span> ¿Qué cita necesitas?</h2>
-          <label for="service">Trámite</label>
-          <select id="service"></select>
-          <label for="place">¿Dónde?</label>
-          <select id="place" aria-describedby="scope"></select>
-          <p class="hint" id="scope"></p>
-          <div class="verify" aria-live="polite">
-            <div class="row">
-              <h3 id="state">Consultando avisos…</h3>
-              <button class="sub" id="check">
-                <svg aria-hidden="true"><use href="#refresh" /></svg>Actualizar
-              </button>
+        >.
+      </noscript>
+      <div class="panels" hidden id="app">
+        <section class="muse" aria-labelledby="ask">
+          <h2 id="ask">
+            <svg aria-hidden="true"><use href="#chat" /></svg>Pídeselo a Muse
+          </h2>
+          <div class="fields">
+            <div>
+              <label for="service">Trámite</label>
+              <select id="service"></select>
             </div>
-            <p id="info"></p>
-            <p id="history" hidden></p>
-            <button type="button" class="sub" id="ampliar" hidden>
-              Buscar en toda la provincia →
-            </button>
-            <p id="sources"></p>
+            <div>
+              <label for="place">Lugar preferido</label>
+              <select id="place"></select>
+            </div>
           </div>
-          <a
-            class="official"
-            href="https://icp.administracionelectronica.gob.es/icpplus/index.html"
-            rel="noopener noreferrer"
-            target="_blank"
-            >Comprobar en la sede oficial ↗</a
-          >
-        </section>
-        <section class="panel">
-          <h2><span>2</span> Pídeselo a Muse</h2>
-          <fieldset>
-            <legend>¿Qué quieres hacer?</legend>
-            <div class="toggle">
-              <label
-                ><input type="radio" name="mode" value="seguimiento" checked />Que me avise</label
-              >
-              <label><input type="radio" name="mode" value="ahora" />Preguntar ahora</label>
-            </div>
-          </fieldset>
-          <div id="prompt"></div>
-          <button class="cta" id="copy">
+          <p id="prompt"></p>
+          <button type="button" class="button primary" id="copy">
             <svg aria-hidden="true"><use href="#duplicate" /></svg>Copiar mensaje para Muse
           </button>
-          <p role="status" id="feedback"></p>
+          <p id="feedback" class="small" role="status"></p>
           <a id="open-muse" target="_blank" rel="noopener noreferrer" href="https://muse.ai/" hidden
             >Abrir Muse y pegar el mensaje ↗</a
           >
-          <p class="hint" id="guide"></p>
           <details id="connection">
-            <summary>Cómo conectar CitaLibre a Muse</summary>
-            <p class="hint">
-              Pídele a Muse que añada CitaLibre como conector de solo lectura. Puedes copiar la
-              solicitud y pegarla en el chat. No necesitas una clave ni un documento de identidad.
+            <summary>¿Es tu primera vez con CitaLibre?</summary>
+            <p>
+              Pide a Muse que conecte CitaLibre. Copia la solicitud y pégala en el chat. Incluye la
+              cita que quieres pedir.
             </p>
-            <button type="button" class="sub" id="copy-setup">
+            <button type="button" id="copy-setup" class="button secondary">
               <svg aria-hidden="true"><use href="#duplicate" /></svg>Copiar solicitud de conexión
             </button>
-            <label for="endpoint">Dirección del conector MCP</label>
+            <p id="setup" class="manual" hidden></p>
+            <p id="setup-feedback" class="small" role="status"></p>
+            <a href="https://muse.ai/" target="_blank" rel="noopener noreferrer">Abrir Muse ↗</a>
+            <p>Si solo ves avisos, pide a Muse que actualice las herramientas de CitaLibre.</p>
+            <label for="endpoint">Si te pide la dirección del conector MCP</label>
             <div class="address">
-              <input id="endpoint" readonly /><button
+              <input id="endpoint" readonly />
+              <button
+                type="button"
                 id="copy-url"
-                aria-label="Copiar URL del conector"
-                title="Copiar URL del conector"
+                aria-label="Copiar dirección del conector MCP"
+                title="Copiar dirección"
               >
                 <svg aria-hidden="true"><use href="#duplicate" /></svg>
               </button>
             </div>
-            <p id="url-feedback" class="hint" role="status"></p>
-            <a id="link" target="_blank" rel="noopener noreferrer"
-              >Ver los datos de esta consulta ↗</a
-            >
+            <p id="url-feedback" class="small" role="status"></p>
           </details>
         </section>
-      </div>
-      <details class="about">
-        <summary>¿Qué significa un aviso de cita?</summary>
-        <p>
-          Un aviso indica que una fuente independiente vio citas para ese trámite en la última hora.
-          La hora indica cuándo se detectaron. Es posible que ya se hayan agotado. Solo la sede
-          oficial puede confirmar y reservar una cita.
-        </p>
-        <p>
-          Usamos el
-          <a href="https://citaex.com/disponibilidad-citas" rel="noreferrer" target="_blank"
-            >índice de disponibilidad de CitaEx</a
+        <section class="guide" aria-labelledby="guide-title">
+          <h2 id="guide-title">En la sede oficial</h2>
+          <ol class="steps">
+            <li>Selecciona <strong>Barcelona</strong> como provincia y pulsa «Aceptar».</li>
+            <li id="service-step"></li>
+            <li>
+              Identifícate, pulsa <strong>«Solicitar cita»</strong> y elige una oficina<span
+                id="office-step"
+              ></span
+              >.
+            </li>
+            <li>Si ves horarios, elige uno, confirma la cita y guarda el justificante.</li>
+          </ol>
+          <a
+            class="button secondary official"
+            href="https://icp.administracionelectronica.gob.es/icpplus/index.html"
+            target="_blank"
+            rel="noopener noreferrer"
           >
-          y los
-          <a href="https://haycita.es/datos" target="_blank" rel="noreferrer">datos de HayCita</a>
-          para Barcelona. HayCita publica sus observaciones con 30 minutos de retraso bajo licencia
-          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer"
-            >CC BY 4.0</a
-          >. Las dos fuentes pueden tardar en actualizarse. Mostramos las horas de detección en
-          horario de Madrid.
-        </p>
-        <p>
-          Para huellas puedes elegir municipio. En el resto de trámites los datos son provinciales.
-          Si buscas una oficina concreta, comprueba el lugar y la modalidad del trámite en la sede
-          oficial.
-        </p>
-      </details>
+            Abrir la sede oficial <svg aria-hidden="true"><use href="#arrow" /></svg>
+          </a>
+          <p class="small safety">
+            <svg aria-hidden="true"><use href="#lock" /></svg>
+            Introduce tu documento y los códigos solo en la sede. No los envíes por chat.
+          </p>
+          <details>
+            <summary>¿Quién puede ver mis datos?</summary>
+            <p>
+              Muse puede ver la página si usas su navegador compartido. Elige «Tomar el control del
+              navegador» para identificarte y confirmar la cita tú mismo.
+            </p>
+            <p>
+              Si prefieres que Muse no vea la página, abre la sede en tu propio navegador, fuera de
+              Muse.
+            </p>
+          </details>
+          <details id="nie">
+            <summary>Documentación para el NIE</summary>
+            <p>
+              Consulta los requisitos de la Policía para la asignación del NIE antes de acudir a tu
+              cita.
+            </p>
+            <ul>
+              <li>
+                <a id="requirements" target="_blank" rel="noopener noreferrer"
+                  >Requisitos de la Policía Nacional ↗</a
+                >
+              </li>
+              <li><a id="ex15" target="_blank" rel="noopener noreferrer">Formulario EX-15 ↗</a></li>
+              <li>
+                <a id="fee" target="_blank" rel="noopener noreferrer">Tasa 790, código 012 ↗</a>
+              </li>
+            </ul>
+          </details>
+        </section>
+        <section class="counter" id="contador" aria-labelledby="counter-title">
+          <div>
+            <h2 id="counter-title">¿Ya ves los horarios?</h2>
+            <p>
+              Cuenta los horarios de una misma pantalla de la sede. CitaLibre desconoce el total de
+              plazas de la oficina.
+            </p>
+            <details id="extension">
+              <summary>Contarlos en la sede desde el ordenador</summary>
+              <p>
+                La extensión opcional de Chrome y Brave cuenta las fechas y horas que reconoce en la
+                pantalla de resultados.
+              </p>
+              <ol>
+                <li>
+                  <a download href="/citalibre-extension.zip">Descarga la extensión</a> y
+                  descomprime el ZIP.
+                </li>
+                <li>En tu navegador, abre Extensiones y entra en «Gestionar extensiones».</li>
+                <li>
+                  Activa el modo de desarrollador, pulsa «Cargar descomprimida» y elige la carpeta
+                  que descomprimiste.
+                </li>
+                <li>
+                  Vuelve a CitaLibre y pulsa «Abrir la sede oficial» para iniciar una consulta con
+                  la extensión.
+                </li>
+              </ol>
+            </details>
+          </div>
+          <div>
+            <label for="slots">Pega solo fechas y horas o «No hay citas disponibles»</label>
+            <textarea
+              id="slots"
+              rows="2"
+              placeholder="DD/MM/AAAA HH:MM, una por línea"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              aria-describedby="privacy"
+            ></textarea>
+            <p class="small" id="privacy">
+              El recuento se hace en tu dispositivo. El texto se borra al contar.
+            </p>
+            <div class="actions">
+              <button type="button" class="button secondary" id="count">Contar horarios</button>
+              <button type="button" class="plain" id="clear" hidden>Borrar</button>
+            </div>
+            <div role="status" aria-atomic="true">
+              <h3 id="state"></h3>
+              <p id="info" class="small"></p>
+            </div>
+            <button type="button" class="plain" id="copy-result" hidden>
+              <svg aria-hidden="true"><use href="#duplicate" /></svg>Copiar resultado para Muse
+            </button>
+            <p id="result-text" class="manual" hidden></p>
+            <p id="result-feedback" class="small" role="status"></p>
+          </div>
+        </section>
+      </div>
     </main>
     <footer>
-      Introduce tus datos personales solo en la sede oficial. CitaLibre no reserva citas.
+      <p>CitaLibre es un asistente independiente. La Administración gestiona las citas.</p>
+      <a
+        href="https://mptmd.sede.gob.es/pagina?id=ayuda_cita_previa"
+        target="_blank"
+        rel="noopener noreferrer"
+        >Ayuda oficial sobre citas ↗</a
+      >
     </footer>
   </body>
 </html>

@@ -1,4 +1,4 @@
-import '../extension/catalogo.js'
+import '../../pages/extension/catalogo.js'
 import { randomUUID } from 'node:crypto'
 import { spawn } from 'node:child_process'
 import { setTimeout as delay } from 'node:timers/promises'

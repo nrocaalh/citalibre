@@ -8,7 +8,6 @@ const ayuda = `
 Cita local  ·  Extranjería
 node cita.mjs                  Menú interactivo
 node cita.mjs lista            Provincias y trámites
-node cita.mjs demo             Ejemplo sin conexión ni navegador
 node cita.mjs enlace           Imprimir enlace para otro dispositivo
 node cita.mjs abrir            Abrir la sede ahora en el navegador predeterminado
 node cita.mjs plan             Revisar cuándo se abriría sin ejecutarlo
@@ -21,7 +20,7 @@ Para plan, esperar y calendario, añade --hora HH:MM [--dia jueves] [--antes 5]
 Para calendario puedes añadir --semanal y --archivo aviso.ics
 Todos los horarios se interpretan en Europe/Madrid. El jueves es una preferencia.
 Sin identificación, consulta de plazas ni reserva automática. La extensión opcional
-preselecciona provincia y trámite si hay una única coincidencia.
+ayuda a elegir el trámite y cuenta los horarios que muestre la sede.
 `
 const catalogo = Object.entries(C.tramites)
 function lista() {
@@ -107,21 +106,6 @@ async function main() {
     return servidor()
   }
   if (cmd === 'lista') return lista()
-  if (cmd === 'demo') {
-    const p = plan({ provincia: 'Barcelona', tramite: 'nie', hora: '10:00' })
-    console.log('SIMULACIÓN LOCAL · 10:00 es un ejemplo. No se abre ninguna página.')
-    detalles(p)
-    const op = C.elegir(
-      [{ label: 'POLICIA-CERTIFICADOS Y ASIGNACION NIE' }, { label: 'POLICIA-ASIGNACIÓN DE NIE' }],
-      p,
-      'tramite',
-    )
-    console.log('Selección de prueba → ' + op.label)
-    console.log('Sin cita → ' + C.resultado({ aviso: 'En este momento no hay citas disponibles' }))
-    console.log('Horario ficticio → ' + C.resultado({ opciones: [{ label: '15/01/2030 11:15' }] }))
-    console.log('No se ha programado ni reservado nada.')
-    return
-  }
   if (!['enlace', 'abrir', 'plan', 'esperar', 'calendario'].includes(cmd))
     throw Error('Comando desconocido. Usa --help.')
   if (cmd !== 'calendario' && (opts.semanal || opts.archivo))

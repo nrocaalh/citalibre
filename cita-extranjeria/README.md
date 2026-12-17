@@ -8,15 +8,15 @@ Abre la sede oficial a una hora de tu elección y prepara el trámite en el nave
 
 ## Empezar
 
-Abre una terminal en esta carpeta y ejecuta estos comandos por separado.
+Conserva el repositorio completo. La herramienta comparte el catálogo de [la extensión](../pages/extension) con el MCP público. Abre una terminal en esta carpeta y ejecuta los comandos por separado.
 
 ```sh
 node --version
-node cita.mjs demo
+node cita.mjs lista
 node cita.mjs
 ```
 
-La demo usa datos ficticios y no abre el navegador. El menú pide el trámite, la provincia y la acción. No introduzcas documentos, contraseñas, nombres ni códigos SMS en el CLI o en el chat.
+El menú pide el trámite, la provincia y la acción. No introduzcas documentos, contraseñas, nombres ni códigos SMS en el CLI o en el chat.
 
 ### Ejemplo para un jueves
 
@@ -56,10 +56,10 @@ La lista es local y no garantiza que una oficina ofrezca ese trámite. Si necesi
 ## Extensión opcional para Chrome y Brave
 
 1. Desde el navegador donde vayas a abrir el enlace, entra en `chrome://extensions` o `brave://extensions`.
-2. Activa el modo de desarrollador, elige **Cargar descomprimida** y selecciona únicamente la carpeta `extension` de este proyecto.
+2. Activa el modo de desarrollador, elige **Cargar descomprimida** y selecciona la carpeta [`pages/extension`](../pages/extension) del repositorio.
 3. Usa el enlace de `node cita.mjs enlace` en ese navegador. Si es el predeterminado, también puedes usar `abrir` o `esperar`.
-4. Comprueba que ves la barra «Cita local». Revisa la provincia, elige la oficina y verifica el trámite. La barra deja sin marcar las opciones dudosas. Si una selección no se refleja o la web pide un subtrámite, usa el desplegable oficial.
-5. Pulsa los botones de la sede, lee los requisitos, identifícate y solicita cita personalmente. Si se muestran opciones reconocibles, la barra las señala. Elige y confirma en la sede. Conserva el justificante oficial.
+4. Comprueba que ves la barra «CitaLibre». Revisa la provincia, elige la oficina y verifica el trámite. La barra deja sin marcar las opciones dudosas. Si una selección no se refleja o la web pide un subtrámite, usa el desplegable oficial.
+5. Pulsa los botones de la sede, lee los requisitos, identifícate y solicita cita personalmente. La barra cuenta las fechas y horas seleccionables que reconoce. Puedes copiar únicamente los horarios para Muse. El total de plazas sigue siendo desconocido. Elige y confirma en la sede. Conserva el justificante oficial.
 
 La extensión no hace clic, no envía formularios y no consulta ni refresca la página. Lee las opciones ya visibles. La detección es orientativa y requiere controles compatibles con fecha y hora. No detecta todos los calendarios, textos o cambios del portal. Comprueba siempre la pantalla oficial, incluso si la barra no reconoce el resultado.
 
@@ -107,13 +107,13 @@ Proyecto independiente. La sede advierte sobre el acceso automatizado sin autori
 
 ## Verificación
 
-Se contrastaron manualmente las pantallas públicas de Barcelona hasta la identificación, sin introducir datos. La lógica de la extensión se probó con formularios simulados. No se verificó una reserva real ni se instaló la extensión en un navegador de usuario. Los cambios de la sede pueden exigir ajustes en los selectores y las etiquetas.
+Se contrastaron manualmente las pantallas públicas de Barcelona hasta la identificación, sin introducir datos. El ZIP de la extensión se probó en un perfil temporal de Chrome con copias locales de las pantallas públicas y formularios de prueba. No se verificó una reserva real ni se instaló la extensión en el perfil habitual de un usuario. Los cambios de la sede pueden exigir ajustes en los selectores y las etiquetas.
 
 ```sh
 node --test test/base.test.mjs
 ```
 
-Las cuatro pruebas adicionales de DOM usan jsdom como dependencia de prueba opcional. Para ejecutarlas en una copia de desarrollo puedes usar los siguientes comandos.
+Las pruebas adicionales de DOM usan jsdom como dependencia de prueba opcional. Para ejecutarlas en una copia de desarrollo puedes usar los siguientes comandos.
 
 ```sh
 npm install --no-save --ignore-scripts --package-lock=false jsdom@26.1.0

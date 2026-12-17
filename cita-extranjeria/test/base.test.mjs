@@ -59,8 +59,10 @@ test('variantes de nombres oficiales', () => {
 test('sin plaza, opción desactivada, error de sesión, opción con fecha y hora', () => {
   const op = { label: 'Jueves 17/12/2026 a las 10:04' }
   assert.equal(C.resultado({ opciones: [op] }), 'opciones')
-  for (const aviso of ['No hay citas disponibles', 'No existen citas', 'NO SE DISPONE DE CITAS'])
-    assert.equal(C.resultado({ aviso, opciones: [op] }), 'agotadas')
+  for (const aviso of ['No hay citas disponibles', 'No existen citas', 'NO SE DISPONE DE CITAS']) {
+    assert.equal(C.resultado({ aviso }), 'agotadas')
+    assert.equal(C.resultado({ aviso, opciones: [op] }), 'revisar')
+  }
   assert.equal(C.resultado({ aviso: 'La sesión ha caducado', opciones: [op] }), 'revisar')
   assert.equal(C.resultado({ opciones: [{ ...op, disabled: true }] }), 'revisar')
   assert.equal(C.resultado({ aviso: 'Elija oficina' }), 'revisar')
