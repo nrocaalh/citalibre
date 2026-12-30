@@ -2,13 +2,17 @@
   "manifest_version": 3,
   "name": "CitaLibre · Cita de Extranjería",
   "description": "Asistente independiente. Te guía y cuenta los horarios que ves en la sede, sin enviar datos ni confirmar citas.",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "permissions": ["storage"],
+  "action": {
+    "default_title": "CitaLibre: consultar el paso de la cita",
+    "default_popup": "paso.html"
+  },
   "background": { "service_worker": "sesion.js" },
   "content_scripts": [
     {
       "matches": ["https://icp.administracionelectronica.gob.es/*"],
-      "js": ["catalogo.js", "asistente.js"],
+      "js": ["catalogo.js", "paso.js", "asistente.js"],
       "run_at": "document_idle"
     }
   ]

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CitaLibre · Consultar el paso de la cita</title>
+    <style>
+      body {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 1.25rem;
+        width: 23rem;
+        max-width: 100%;
+        background: #faf9f3;
+        color: #113e36;
+        font: 1.125rem/1.45 system-ui, sans-serif;
+        overflow-wrap: anywhere;
+      }
+      strong {
+        color: #115849;
+      }
+      h1 {
+        margin: 0.4rem 0 0;
+        font-size: 1.5rem;
+        line-height: 1.25;
+      }
+      p {
+        margin: 1rem 0;
+      }
+      button {
+        width: 100%;
+        padding: 0.8rem;
+        border: 0;
+        border-radius: 0.6rem;
+        background: #115849;
+        color: white;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      button:hover {
+        background: #113e36;
+      }
+      button:focus-visible {
+        outline: 3px solid #ae521c;
+        outline-offset: 3px;
+      }
+      button[aria-disabled="true"] {
+        background: #44625a;
+        cursor: wait;
+      }
+      #estado {
+        margin-bottom: 0;
+        padding: 0.875rem;
+        border-radius: 0.6rem;
+        background: #e4f2e9;
+      }
+    </style>
+    <script src="panel.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <strong>CitaLibre</strong>
+      <h1>¿En qué paso estoy?</h1>
+      <p>Deja la sede abierta en una sola pestaña normal. Puedes consultar el paso desde otra pestaña.</p>
+      <button type="button" id="consultar">Consultar paso</button>
+      <p id="estado" role="status" aria-live="polite" aria-atomic="true">Esta consulta no indica si hay citas disponibles.</p>
+    </main>
+  </body>
+</html>

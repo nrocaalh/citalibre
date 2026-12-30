@@ -63,6 +63,16 @@ CitaLibre es un asistente independiente. La única referencia para la disponibil
 - La [extensión](pages/extension) está limitada al dominio de ICP. Mantiene preferencias por pestaña durante 20 minutos, detecta controles compatibles con fechas y horas y deja las acciones en manos de la persona. Las pantallas pueden cambiar. Si no reconoce un calendario, comprueba los resultados en la propia sede.
 - El Worker procesa las llamadas al conector sin base de datos ni registros de aplicación con el contenido de las solicitudes. El cliente de chat, el navegador y la infraestructura de alojamiento tienen sus propias políticas.
 
+### Consultar el paso sin cambiar de pestaña
+
+Después de instalar la extensión, abre la sede en **una sola pestaña normal**. Desde otra pestaña, pulsa el icono de CitaLibre y luego **Consultar paso**. Funciona aunque hayas abierto la sede por tu cuenta. En incógnito está desactivado.
+
+El panel solo tiene en cuenta las páginas que responden. Si responden varias, te pide que dejes una sola abierta. Si el navegador ha puesto la página en pausa, vuelve a la sede y comprueba el paso allí.
+
+El panel solo identifica los desplegables públicos de provincia, trámite u oficina. **No indica si hay citas disponibles.** No cambia de pestaña, no rellena ni envía formularios y no guarda el paso ni datos de la cita. Para pedir una respuesta, la extensión crea una señal local aleatoria que borra de inmediato, sin enviar nada a la red.
+
+La guía que aparece en la sede funciona por separado y puede contar los horarios visibles. Instalar la extensión no da permiso para acceder a la agenda de la Administración.
+
 ## API y MCP
 
 | Acceso | Función |
